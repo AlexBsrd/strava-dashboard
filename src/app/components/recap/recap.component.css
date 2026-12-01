@@ -140,6 +140,16 @@
   color: var(--muted);
 }
 
+/* Sport sur lequel porte la diapo */
+.kicker .focus {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
 .badge {
   display: grid;
   place-items: center;

@@ -1,8 +1,8 @@
 import {Activity} from '../models/activity';
 import {latestRecapYear, longestStreak, nextDistanceStep, recentRecords, weekSummary, yearRecap} from './highlights';
 
-const act = (date: string, distance: number, sport = 'Run', elevation = 0): Activity => ({
-  id: Math.random(), name: `${sport} ${date}`, distance, moving_time: 3600, elapsed_time: 3600,
+const act = (date: string, distance: number, sport = 'Run', elevation = 0, time = 3600): Activity => ({
+  id: Math.random(), name: `${sport} ${date}`, distance, moving_time: time, elapsed_time: time,
   total_elevation_gain: elevation, start_date: new Date(date), average_speed: 10, type: sport, sport_type: sport
 });
 
@@ -56,11 +56,33 @@ describe('highlights', () => {
       act('2026-03-01T08:00', 10), act('2026-03-02T08:00', 30, 'Ride', 500),
       act('2026-05-01T08:00', 5), act('2025-12-31T08:00', 100)
     ], 2026);
+    // 2 h de course contre 1 h de vélo : les stats portent sur la course
     expect(recap.count).toBe(3);
-    expect(recap.bestMonth).toEqual({month: 2, distance: 40});
+    expect(recap.focus?.key).toBe('running');
+    expect(recap.distance).toBe(15);
+    expect(recap.bestMonth).toEqual({month: 2, distance: 10});
     expect(recap.sports[0].type).toBe('Run');
-    expect(recap.longest?.distance).toBe(30);
-    expect(recap.biggestClimb?.total_elevation_gain).toBe(500);
+    expect(recap.longest?.distance).toBe(10);
+    expect(recap.biggestClimb).toBeNull();
     expect(recap.longestStreak).toBe(2);
+  });
+
+  it('focuses the recap on the sport with the most elapsed time', () => {
+    const recap = yearRecap([
+      act('2026-03-01T08:00', 20, 'Run', 800, 3 * 3600),
+      act('2026-04-01T08:00', 15, 'TrailRun', 1200, 3 * 3600),
+      act('2026-05-01T08:00', 120, 'Ride', 1500, 5 * 3600),
+      act('2026-06-01T08:00', 0, 'WeightTraining', 0, 10 * 3600)
+    ], 2026);
+    // course + trail (6 h) > vélo (5 h) ; la muscu, sans distance, n'est pas retenue
+    expect(recap.focus?.key).toBe('running');
+    expect(recap.count).toBe(4);
+    expect(recap.distance).toBe(35);
+    expect(recap.elevation).toBe(2000);
+    expect(recap.longest?.sport_type).toBe('Run');
+    expect(recap.biggestClimb?.sport_type).toBe('TrailRun');
+    expect(recap.bestMonth).toEqual({month: 2, distance: 20});
+    expect(recap.all.movingTime).toBe(21 * 3600);
+    expect(recap.sports[0].type).toBe('WeightTraining');
   });
 });

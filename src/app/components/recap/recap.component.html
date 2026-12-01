@@ -17,6 +17,9 @@
           <p class="kicker">
             <span class="badge"><app-icon [name]="slideIcon"></app-icon></span>
             {{ 'recap.' + s + '.kicker' | translate:{ year: recap.year } }}
+            @if (focusLabel && (s === 'distance' || s === 'elevation' || s === 'month' || s === 'longest')) {
+              <span class="focus">{{ focusLabel }}</span>
+            }
           </p>
 
           @switch (s) {
@@ -71,8 +74,8 @@
                 <li *ngFor="let sp of recap.sports.slice(0, 4)">
                   <app-icon [name]="iconFor(sp.type)"></app-icon>
                   <span class="bar-label">{{ sp.labelKey | translate }}</span>
-                  <span class="bar"><span [style.width.%]="sp.count / topSportShare * 100"></span></span>
-                  <span class="bar-value">{{ sp.count }}</span>
+                  <span class="bar"><span [style.width.%]="sp.time / topSportShare * 100"></span></span>
+                  <span class="bar-value">{{ hours(sp.time) }} h</span>
                 </li>
               </ul>
             }
@@ -107,9 +110,9 @@
             @case ('summary') {
               <div class="grid">
                 <div><app-icon name="activity"></app-icon><strong>{{ num(recap.count) }}</strong><span>{{ 'recap.summary.activities' | translate }}</span></div>
-                <div><app-icon name="route"></app-icon><strong>{{ num(recap.distance) }}</strong><span>{{ 'recap.summary.distance' | translate }}</span></div>
-                <div><app-icon name="clock-hour-4"></app-icon><strong>{{ hours(recap.movingTime) }}</strong><span>{{ 'recap.summary.time' | translate }}</span></div>
-                <div><app-icon name="mountain"></app-icon><strong>{{ num(recap.elevation) }}</strong><span>{{ 'recap.summary.elevation' | translate }}</span></div>
+                <div><app-icon name="route"></app-icon><strong>{{ num(recap.distance) }}</strong><span>{{ focused('recap.summary.distance' | translate) }}</span></div>
+                <div><app-icon name="clock-hour-4"></app-icon><strong>{{ hours(recap.all.movingTime) }}</strong><span>{{ 'recap.summary.time' | translate }}</span></div>
+                <div><app-icon name="mountain"></app-icon><strong>{{ num(recap.elevation) }}</strong><span>{{ focused('recap.summary.elevation' | translate) }}</span></div>
                 <div><app-icon name="calendar-event"></app-icon><strong>{{ num(recap.activeDays) }}</strong><span>{{ 'recap.summary.active_days' | translate }}</span></div>
                 <div><app-icon name="flame"></app-icon><strong>{{ num(recap.longestStreak) }}</strong><span>{{ 'recap.summary.streak' | translate }}</span></div>
               </div>

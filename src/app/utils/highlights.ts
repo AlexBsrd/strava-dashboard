@@ -108,13 +108,33 @@ export function longestStreak(activities: Activity[]): number {
   return best;
 }
 
+export interface RecapSport {
+  type: string;
+  labelKey: string;
+  count: number;
+  distance: number;
+  time: number; // temps écoulé (s)
+}
+
+/** Sport sur lequel portent les stats du bilan : celui où l'on a passé le plus de temps */
+export interface RecapFocus {
+  key: string;      // catégorie (running, cycling, walking) ou type Strava
+  labelKey: string;
+  icon: string;     // type Strava représentatif, pour l'icône
+  count: number;
+}
+
 export interface YearRecap extends Totals {
   year: number;
+  /** Toutes activités confondues : nombre, durée */
+  all: Totals;
+  /** Le sport retenu ; distance, dénivelé, mois, plus longue sortie et plus gros dénivelé ne portent que sur lui */
+  focus: RecapFocus | null;
   activeDays: number;
   longestStreak: number;
   bestMonth: { month: number; distance: number } | null;
   months: number[];               // distance (km) par mois
-  sports: { type: string; labelKey: string; count: number; distance: number }[];
+  sports: RecapSport[];           // triés par temps écoulé
   longest: Activity | null;
   biggestClimb: Activity | null;
 }
@@ -123,33 +143,74 @@ export interface YearRecap extends Totals {
 export const latestRecapYear = (now = new Date()): number =>
   now.getMonth() === 11 ? now.getFullYear() : now.getFullYear() - 1;
 
+/** Course, vélo et marche regroupent leurs variantes (trail, VTT, rando…) ; les autres sports restent par type */
+const GROUPED_CATEGORIES: SportCategory[] = ['running', 'cycling', 'walking'];
+
+function focusKey(type: string): { key: string; labelKey: string } {
+  const meta = getSportMetadata(type);
+  return GROUPED_CATEGORIES.includes(meta.category)
+    ? {key: meta.category, labelKey: `sports.categories.${meta.category}`}
+    : {key: type, labelKey: meta.labelKey};
+}
+
+/**
+ * Sport le plus pratiqué en temps écoulé, parmi ceux qui ont une distance
+ * (comparer des km de course et de vélo, ou chercher la plus longue sortie d'une séance de muscu, n'a pas de sens).
+ */
+function pickFocus(list: Activity[]): { focus: RecapFocus; activities: Activity[] } | null {
+  const groups = new Map<string, { labelKey: string; time: number; activities: Activity[]; types: Map<string, number> }>();
+  for (const a of list) {
+    if (!(a.distance > 0)) continue;
+    const type = a.sport_type || a.type;
+    const {key, labelKey} = focusKey(type);
+    const g = groups.get(key) ?? {labelKey, time: 0, activities: [] as Activity[], types: new Map<string, number>()};
+    const time = a.elapsed_time || a.moving_time || 0;
+    g.time += time;
+    g.activities.push(a);
+    g.types.set(type, (g.types.get(type) ?? 0) + time);
+    groups.set(key, g);
+  }
+  const best = [...groups.entries()].sort((a, b) => b[1].time - a[1].time)[0];
+  if (!best) return null;
+  const [key, g] = best;
+  const icon = [...g.types.entries()].sort((a, b) => b[1] - a[1])[0][0];
+  return {focus: {key, labelKey: g.labelKey, icon, count: g.activities.length}, activities: g.activities};
+}
+
 export function yearRecap(activities: Activity[], year: number): YearRecap {
   const list = activities.filter(a => new Date(a.start_date).getFullYear() === year);
+  const picked = pickFocus(list);
+  const focused = picked?.activities ?? [];
 
   const months = new Array(12).fill(0);
-  list.forEach(a => months[new Date(a.start_date).getMonth()] += a.distance || 0);
+  focused.forEach(a => months[new Date(a.start_date).getMonth()] += a.distance || 0);
   const bestMonthIndex = months.indexOf(Math.max(...months));
 
-  const sports = new Map<string, { type: string; labelKey: string; count: number; distance: number }>();
+  const sports = new Map<string, RecapSport>();
   for (const a of list) {
     const type = a.sport_type || a.type;
-    const entry = sports.get(type) ?? {type, labelKey: getSportMetadata(type).labelKey, count: 0, distance: 0};
+    const entry = sports.get(type) ?? {type, labelKey: getSportMetadata(type).labelKey, count: 0, distance: 0, time: 0};
     entry.count++;
     entry.distance += a.distance || 0;
+    entry.time += a.elapsed_time || a.moving_time || 0;
     sports.set(type, entry);
   }
 
   const max = (key: 'distance' | 'total_elevation_gain') =>
-    list.reduce<Activity | null>((best, a) => (a[key] || 0) > (best?.[key] || 0) ? a : best, null);
+    focused.reduce<Activity | null>((best, a) => (a[key] || 0) > (best?.[key] || 0) ? a : best, null);
 
+  const all = totals(list);
   return {
     year,
-    ...totals(list),
+    ...totals(focused),
+    count: all.count,
+    all,
+    focus: picked?.focus ?? null,
     activeDays: new Set(list.map(a => dayKey(a.start_date))).size,
     longestStreak: longestStreak(list),
     bestMonth: months[bestMonthIndex] > 0 ? {month: bestMonthIndex, distance: months[bestMonthIndex]} : null,
     months,
-    sports: [...sports.values()].sort((a, b) => b.count - a.count),
+    sports: [...sports.values()].sort((a, b) => b.time - a.time),
     longest: max('distance'),
     biggestClimb: max('total_elevation_gain')
   };

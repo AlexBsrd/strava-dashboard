@@ -161,7 +161,18 @@ export class RecapComponent implements OnInit {
   }
 
   get topSportShare(): number {
-    return this.recap?.sports[0]?.count ?? 1;
+    return this.recap?.sports[0]?.time || 1;
+  }
+
+  /** Sport sur lequel portent distance, dénivelé, mois et sorties ; null s'il n'y a qu'un sport dans l'année */
+  get focusLabel(): string | null {
+    const r = this.recap;
+    return r?.focus && r.focus.count < r.count ? this.translate.instant(r.focus.labelKey) : null;
+  }
+
+  /** Libellé du résumé, suivi du sport retenu s'il y en a plusieurs */
+  focused(label: string): string {
+    return this.focusLabel ? `${label} · ${this.focusLabel.toLocaleLowerCase(this.locale)}` : label;
   }
 
   private get locale(): string {
@@ -205,9 +216,9 @@ export class RecapComponent implements OnInit {
     const topIcon = this.iconFor(top?.type);
     const rows: [string, string, string][] = [
       ['activity', this.num(r.count), t('summary.activities')],
-      ['route', this.num(r.distance), t('summary.distance')],
-      ['clock-hour-4', this.hours(r.movingTime), t('summary.time')],
-      ['mountain', this.num(r.elevation), t('summary.elevation')],
+      ['route', this.num(r.distance), this.focused(t('summary.distance'))],
+      ['clock-hour-4', this.hours(r.all.movingTime), t('summary.time')],
+      ['mountain', this.num(r.elevation), this.focused(t('summary.elevation'))],
       ['calendar-event', this.num(r.activeDays), t('summary.active_days')],
       ['flame', this.num(r.longestStreak), t('summary.streak')]
     ];
