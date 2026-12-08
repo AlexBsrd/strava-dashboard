@@ -215,6 +215,18 @@ The app auto-deploys to GitHub Pages on push to master via [.github/workflows/de
 
 Required GitHub secrets: STRAVA_CLIENT_ID, REDIRECT_URI, IS_PRODUCTION, API_URL, API_KEY
 
+Deploy the backend (strava-dashboard-api, Vercel) before any frontend change that depends on it: the frontend goes live on every push to master.
+
+## Local preview without a Strava login
+
+Main routes are behind `AuthGuard`. For layout and visual checks without logging in:
+1. Back up `src/app/environments/environment.ts` and point `apiUrl` at an unreachable host (`http://127.0.0.1:9/api`): the guard lets a status-0 session check through (it only logs out on 401/404).
+2. Serve on a free port (`npx ng serve --port 4300`).
+3. On `/login`, seed localStorage: `strava_athlete_id`, `strava_token`, `strava_refresh_token`, `strava_token_expires_at` (seconds, in the future) and `strava_activities_cache` = `{activities, timestamp: now, athleteId, oldestActivityDate, fullLoadAt: now, historyComplete: true}` so no Strava call is made.
+4. Restore `environment.ts` afterwards.
+
+For real data, log in to Strava manually in the browser instead.
+
 ## Common Patterns
 
 ### Adding a New Activity Type
