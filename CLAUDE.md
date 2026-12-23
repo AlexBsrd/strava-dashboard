@@ -37,9 +37,7 @@ ng test --include='**/stats.service.spec.ts'  # Run specific test file
 ```
 
 ### Deployment
-```bash
-npm run deploy                 # Deploy to GitHub Pages with auto-commit message
-```
+See [Deployment](#deployment-1): a Docker build on the Raspberry Pi, nothing deploys on push.
 
 ## Architecture
 
@@ -207,15 +205,14 @@ Routes use lazy loading for all components ([app.routes.ts](src/app/app.routes.t
 
 ## Deployment
 
-The app auto-deploys to GitHub Pages on push to master via [.github/workflows/deploy.yml](.github/workflows/deploy.yml):
-1. Secrets are injected as environment variables
-2. `generate-env.cjs` creates environment.ts
-3. Production build with base-href `/strava-dashboard/`
-4. Deploy via angular-cli-ghpages
+The app runs at https://strava.bsrd.fr on Alex's Raspberry Pi, behind Traefik. A push to master deploys nothing.
 
-Required GitHub secrets: STRAVA_CLIENT_ID, REDIRECT_URI, IS_PRODUCTION, API_URL, API_KEY
+On the Pi, `~/dev/strava-dashboard/` holds both repositories plus the shared `docker-compose.yml`, `.env` and README. To deploy: `git pull` in the repository, then `docker compose up -d --build` in the parent folder.
 
-Deploy the backend (strava-dashboard-api, Vercel) before any frontend change that depends on it: the frontend goes live on every push to master.
+- [Dockerfile](Dockerfile) builds the app; build args end up in the public JavaScript, so never pass a secret
+- [nginx.conf](nginx.conf) serves it and proxies `/api` to the backend container, so frontend and API share one origin
+
+The old address, https://alexbsrd.github.io/strava-dashboard/, only serves a redirect page from the `gh-pages` branch: do not deploy the app there. It passes goals and settings to the new site ([legacy-import.ts](src/app/utils/legacy-import.ts)).
 
 ## Local preview without a Strava login
 

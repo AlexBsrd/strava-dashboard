@@ -8,8 +8,7 @@
     "build:prod": "npm run config && ng build",
     "config": "node generate-env.cjs",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test",
-    "deploy": "ng deploy --base-href=/strava-dashboard/ --message=\"Auto-deploy from commit $GITHUB_SHA 🚀\""
+    "test": "ng test"
   },
   "private": true,
   "dependencies": {
