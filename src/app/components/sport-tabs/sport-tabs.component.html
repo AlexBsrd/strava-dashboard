@@ -1,0 +1,12 @@
+<div class="sport-tabs" role="group" [attr.aria-label]="'activities.filters.sport' | translate">
+  @for (group of groups; track group.id) {
+    <button
+      type="button"
+      [attr.aria-pressed]="group.id === selectedId"
+      [style.--sport-color]="group.color"
+      (click)="selectedIdChange.emit(group.id)">
+      <app-icon [name]="sportIcon(group.icon)"></app-icon>
+      <span>{{ group.nameKey | translate }}</span>
+    </button>
+  }
+</div>

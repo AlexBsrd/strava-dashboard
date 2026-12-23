@@ -33,6 +33,8 @@ Chart.register(
   Filler,
   zoomPlugin
 );
+// Gris lisible sur fond clair comme sur fond sombre
+Chart.defaults.color = '#7d8087';
 
 interface WeeklyData {
   weekNumber: number;
@@ -81,6 +83,9 @@ export class ModernActivityChartComponent implements OnChanges, OnInit {
   @Input() activities: Activity[] = [];
   @Input() period: PeriodType = 'week';
 
+  /** Sport imposé par la page ; sans lui, la carte affiche son propre choix */
+  @Input() sport?: string;
+
   selectedActivityType = 'Run';
   selectedMetrics: string[] = ['distance'];
   // ponytail: Chart<any> — les configs mixtes line/scatter ne passent pas le générique strict de chart.js
@@ -90,7 +95,7 @@ export class ModernActivityChartComponent implements OnChanges, OnInit {
   activityTypes: string[] = ['Run', 'Ride', 'Walk/Hike'];
   metrics: Array<{value: string, labelKey: string, color: string}> = [
     {value: 'speed', labelKey: 'chart.metrics.speed', color: '#2196F3'},
-    {value: 'distance', labelKey: 'chart.metrics.distance', color: '#4CAF50'},
+    {value: 'distance', labelKey: 'chart.metrics.distance', color: '#fc5200'},
     {value: 'elevation', labelKey: 'chart.metrics.elevation', color: '#FF9800'},
     {value: 'duration', labelKey: 'chart.metrics.duration', color: '#9C27B0'}
   ];
@@ -155,11 +160,14 @@ export class ModernActivityChartComponent implements OnChanges, OnInit {
   }
 
   ngOnChanges(changes: SimpleChanges) {
+    if (this.sport) {
+      this.selectedActivityType = this.sport;
+    }
     if (changes['period']) {
       // Réinitialiser sur l'agrégation recommandée à chaque changement de période
       this.groupingType = this.getDefaultGrouping(this.period);
     }
-    if ((changes['activities'] || changes['period']) && this.activities) {
+    if ((changes['activities'] || changes['period'] || changes['sport']) && this.activities) {
       this.updateChart();
     }
   }
@@ -697,7 +705,7 @@ export class ModernActivityChartComponent implements OnChanges, OnInit {
       x: {
         type: 'category',
         grid: {
-          color: 'rgba(0, 0, 0, 0.05)'
+          color: 'rgba(128, 132, 140, 0.2)'
         },
         ticks: {
           autoSkip: true,

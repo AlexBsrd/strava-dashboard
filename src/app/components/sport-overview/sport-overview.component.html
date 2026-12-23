@@ -1,0 +1,85 @@
+<div class="hero">
+  <h1>
+    <span class="hero-label">{{ verbKey | translate }} {{ periodLabel }}</span>
+    <span class="hero-value" [class.long]="heroValue.length > 6">{{ heroValue }}@if (hasDistance) {<small>km</small>}</span>
+  </h1>
+
+  @if (activities.length) {
+    <div class="hero-side">
+      <dl class="figures">
+        @for (figure of figures; track figure.labelKey) {
+          <div>
+            <dt>{{ figure.labelKey | translate }}</dt>
+            <dd>{{ figure.value }}@if (figure.unit) {<small>{{ figure.unit }}</small>}</dd>
+          </div>
+        }
+      </dl>
+
+      @if (goal; as g) {
+        <div class="goal">
+          <div class="goal-bar"><span [style.width.%]="g.percentage"></span></div>
+          <p>
+            <span>{{ 'overview.goal_remaining' | translate:{ remaining: goalRemaining } }}</span>
+            <span class="goal-name">{{ g.goal.name }}</span>
+          </p>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (activities.length) {
+  <app-volume-chart
+    [activities]="activities"
+    [period]="period"
+    [metric]="hasDistance ? 'distance' : 'time'">
+  </app-volume-chart>
+
+  <div class="panels">
+    <section class="panel">
+      <h2>{{ 'overview.recent' | translate }}</h2>
+      <ul>
+        @for (activity of recent; track activity.id) {
+          <li>
+            <a [href]="'https://www.strava.com/activities/' + activity.id" target="_blank" rel="noopener">
+              <span class="name">{{ activity.name }}<small>{{ day(activity.start_date) }}</small></span>
+              <span class="amount">{{ amount(activity) }}</span>
+              <span class="speed">{{ speed(activity) }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+      <a class="all" routerLink="/activities">{{ 'overview.all_activities' | translate }}</a>
+    </section>
+
+    @if (best.length) {
+      <section class="panel">
+        <h2>{{ (isRunning ? 'overview.best.paces' : 'overview.best.outings') | translate }}</h2>
+        <ul>
+          @for (entry of best; track entry.labelKey) {
+            <li class="best">
+              <span class="name">{{ entry.labelKey | translate }}<small>{{ entry.name }}, {{ day(entry.date) }}</small></span>
+              <span class="record">{{ entry.value }}@if (entry.unit) {<small>{{ entry.unit }}</small>}</span>
+            </li>
+          }
+        </ul>
+        <button type="button" class="share" (click)="shareOpen = true">
+          <app-icon name="share-2"></app-icon>{{ 'overview.share' | translate }}
+        </button>
+      </section>
+    }
+  </div>
+
+  @if (shareOpen) {
+    <app-share-modal
+      [isOpen]="true"
+      [stats]="stats"
+      [title]="group.nameKey | translate"
+      [period]="periodLabel"
+      [icon]="group.icon"
+      (closeModal)="shareOpen = false">
+    </app-share-modal>
+  }
+} @else {
+  <p class="empty">{{ 'overview.empty' | translate }}</p>
+}

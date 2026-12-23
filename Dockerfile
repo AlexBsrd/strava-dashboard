@@ -10,7 +10,9 @@ ARG REDIRECT_URI
 ARG API_URL
 ARG API_KEY
 ARG IS_PRODUCTION=true
-RUN npm run build:prod
+# Chemin de l'application ; /apercu/ pour tester une branche à côté de la production
+ARG BASE_HREF=/
+RUN npm run build:prod -- --base-href "$BASE_HREF"
 
 FROM nginx:alpine
 COPY --from=builder /app/dist/strava-dashboard/browser /usr/share/nginx/html

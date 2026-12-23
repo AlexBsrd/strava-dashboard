@@ -1,17 +1,36 @@
-/* Sidebar principale */
+/* Panneau de réglages : glisse depuis la droite, au-dessus de la page */
 .sport-sidebar {
-  width: 280px;
-  height: 100%;
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(380px, 100%);
   background: var(--bg-primary);
-  border-right: 1px solid var(--gray-200);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  z-index: 1000;
+  visibility: hidden;
+  transform: translateX(100%);
+  transition: transform 0.25s ease, visibility 0.25s;
 }
 
-/* Overlay pour mobile */
+.sport-sidebar.mobile-open {
+  visibility: visible;
+  transform: none;
+}
+
 .sidebar-overlay {
-  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s ease, visibility 0.25s;
+}
+
+.sidebar-overlay.visible {
+  opacity: 1;
+  visibility: visible;
 }
 
 /* Drag handle mobile */
@@ -37,8 +56,8 @@
 }
 
 .close-btn {
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -120,72 +139,6 @@
   height: 1px;
   background: var(--gray-200);
   margin: 0.5rem 0;
-}
-
-/* ========== Sélection de période (Dashboard) ========== */
-.period-section {
-  margin-bottom: 0.5rem;
-}
-
-.period-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.period-btn {
-  width: 100%;
-  padding: 0.625rem 0.75rem;
-  font-size: 0.8125rem;
-  text-align: left;
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  border: 1px solid var(--gray-200);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.period-btn:hover {
-  background: var(--bg-secondary);
-  border-color: var(--gray-300);
-}
-
-.period-btn.active {
-  background: var(--primary-50, #eff6ff);
-  border-color: var(--primary-500, #3b82f6);
-  color: var(--primary-700, #1d4ed8);
-  font-weight: 500;
-}
-
-.period-select {
-  width: 100%;
-  padding: 0.625rem 0.75rem;
-  font-size: 0.8125rem;
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  border: 1px solid var(--gray-200);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: all 0.2s ease;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23666' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.75rem center;
-  padding-right: 2rem;
-}
-
-.period-select:hover {
-  background-color: var(--bg-secondary);
-  border-color: var(--gray-300);
-}
-
-.period-select.active {
-  background-color: var(--primary-50, #eff6ff);
-  border-color: var(--primary-500, #3b82f6);
-  color: var(--primary-700, #1d4ed8);
-  font-weight: 500;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%231d4ed8' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
 }
 
 /* ========== Sélection de comparaison (Compare) ========== */
@@ -822,71 +775,6 @@
    ================================ */
 
 /* Tablette - Sidebar légèrement plus étroite */
-@media (max-width: 1024px) and (min-width: 769px) {
-  .sport-sidebar {
-    width: 260px;
-  }
-}
-
-@media (max-width: 768px) {
-  /* Sur mobile, la sidebar est cachée par défaut et s'affiche en plein écran */
-  .sport-sidebar:not(.mobile-open) {
-    display: none;
-  }
-
-  .sport-sidebar {
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    width: 100%;
-    height: 100vh;
-    max-height: 100vh;
-    border-right: none;
-    border-radius: 0;
-    transform: translateX(-100%);
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    z-index: 1000;
-    box-shadow: 4px 0 20px rgba(0, 0, 0, 0.15);
-  }
-
-  .sport-sidebar.mobile-open {
-    display: flex;
-    transform: translateX(0);
-  }
-
-  /* Cacher le drag handle en plein écran */
-  .drag-handle {
-    display: none;
-  }
-
-  .sidebar-overlay {
-    display: block;
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.4);
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.3s ease, visibility 0.3s ease;
-    z-index: 999;
-    backdrop-filter: blur(2px);
-  }
-
-  .sidebar-overlay.visible {
-    opacity: 1;
-    visibility: visible;
-  }
-
-  .mobile-only {
-    display: flex;
-  }
-
-  .sidebar-header {
-    padding: 0.75rem 1rem 1rem;
-  }
-}
-
 /* Dark theme */
 [data-theme="dark"] .sport-sidebar {
   border-right-color: var(--gray-700);
@@ -934,22 +822,6 @@
 
 [data-theme="dark"] .section-divider {
   background: var(--gray-700);
-}
-
-[data-theme="dark"] .period-btn {
-  background: var(--gray-800);
-  border-color: var(--gray-700);
-}
-
-[data-theme="dark"] .period-btn:hover {
-  background: var(--gray-700);
-  border-color: var(--gray-600);
-}
-
-[data-theme="dark"] .period-btn.active {
-  background: var(--primary-900, #1e3a8a);
-  border-color: var(--primary-500, #3b82f6);
-  color: var(--primary-300, #93c5fd);
 }
 
 [data-theme="dark"] .preset-btn {

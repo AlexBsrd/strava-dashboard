@@ -552,5 +552,56 @@
       "kicker": "My year in sport",
       "favorite": "Favorite sport"
     }
+  },
+  "overview": {
+    "period": {
+      "week": "7 days",
+      "month": "30 days",
+      "other": "Other year"
+    },
+    "during": {
+      "week": "in the last 7 days",
+      "month": "in the last 30 days",
+      "year": "in {{year}}"
+    },
+    "verbs": {
+      "running": "You ran",
+      "cycling": "You rode",
+      "walking": "You walked",
+      "other": "You covered",
+      "time": "You trained for"
+    },
+    "figures": {
+      "moving": "moving time",
+      "pace": "average pace",
+      "speed": "average speed",
+      "elevation": "of elevation",
+      "per_outing": "per outing",
+      "elevation_per_outing": "of elevation per outing"
+    },
+    "goal_remaining": "{{remaining}} to go to reach your goal",
+    "chart": {
+      "best_month": "{{month}} was your biggest month",
+      "best_month_ongoing": "{{month}} is your biggest month",
+      "best_day": "Your biggest day: {{day}}"
+    },
+    "recent": "Latest outings",
+    "all_activities": "All activities",
+    "share": "Share as a story",
+    "best": {
+      "paces": "Best paces",
+      "outings": "Best outings",
+      "5km": "5 km",
+      "10km": "10 km",
+      "half": "Half marathon",
+      "marathon": "Marathon",
+      "longest": "Longest",
+      "climb": "Biggest climb",
+      "fastest": "Fastest",
+      "session": "Longest session"
+    },
+    "empty": "No activity in this period. Pick another one above.",
+    "no_sport": "No sport to show yet. Pick your sports in the settings.",
+    "sports_settings": "Choose the sports to show"
   }
 }

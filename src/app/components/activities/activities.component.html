@@ -7,7 +7,10 @@
 
   <div *ngIf="!isLoading && !error">
     <header class="activities-header">
-      <h1>{{ 'activities.title' | translate }}</h1>
+      <div class="title-row">
+        <h1>{{ 'activities.title' | translate }}</h1>
+        <app-period-selector></app-period-selector>
+      </div>
       <div class="activities-filters">
         <input
           type="search"
@@ -32,70 +35,62 @@
     </p>
 
     <div class="timeline">
-      <div *ngFor="let day of groupedActivities | keyvalue: reverseOrder" class="day-group">
-        <div class="day-header">
-          <div class="date-badge">
-            {{ formatDayHeader(day.key) }}
-          </div>
-        </div>
+      <section *ngFor="let day of groupedActivities | keyvalue: reverseOrder" class="day-group">
+        <h2>{{ formatDayHeader(day.key) }}</h2>
 
-        <div class="activities-group">
-          <div *ngFor="let activity of day.value" class="activity-card" [ngClass]="activity.type.toLowerCase()">
-            <div class="activity-header">
-              <div class="activity-type">
-                {{ sportLabelKey(activity) | translate }}
-              </div>
-              <div class="activity-time">
-                {{ formatTime(activity.start_date) }}
-              </div>
+        <ul>
+          <li *ngFor="let activity of day.value">
+            <app-icon class="sport" [name]="icon(activity)"></app-icon>
+
+            <div class="activity-title">
+              <h3>{{ activity.name }}</h3>
+              <p>
+                {{ sportLabelKey(activity) | translate }}, {{ formatTime(activity.start_date) }}
+                <a class="strava-link"
+                   [href]="'https://www.strava.com/activities/' + activity.id"
+                   target="_blank"
+                   rel="noopener">{{ 'activities.view_on_strava' | translate }}</a>
+              </p>
             </div>
 
-            <h3 class="activity-name">{{ activity.name }}</h3>
-
-            <div class="activity-stats">
-              <ng-container *ngIf="isCardioActivity(activity.type)">
-                <div class="stat">
-                  <span class="stat-label">{{ 'activities.table.distance' | translate }}</span>
-                  <span class="stat-value">{{ activity.distance.toFixed(1) }} km</span>
+            <dl>
+              <ng-container *ngIf="activity.distance > 0; else sessionOnly">
+                <div>
+                  <dt>{{ 'activities.table.distance' | translate }}</dt>
+                  <dd>{{ activity.distance | number:'1.1-1' }}<small>km</small></dd>
                 </div>
-                <div class="stat">
-                  <span class="stat-label">{{ 'activities.table.duration' | translate }}</span>
-                  <span class="stat-value">{{ formatDuration(activity.moving_time) }}</span>
-                  <span class="stat-sub" *ngIf="activity.elapsed_time - activity.moving_time >= 60">
-                    {{ 'metrics.labels.elapsedTotal' | translate:{ time: formatDuration(activity.elapsed_time) } }}
-                  </span>
+                <div>
+                  <dt>{{ 'activities.table.duration' | translate }}</dt>
+                  <dd [title]="'metrics.labels.elapsedTotal' | translate:{ time: formatDuration(activity.elapsed_time) }">
+                    {{ formatDuration(activity.moving_time) }}
+                  </dd>
                 </div>
-                <div class="stat" *ngIf="usesPace(activity); else speedStat">
-                  <span class="stat-label">{{ 'activities.table.avg_pace' | translate }}</span>
-                  <span class="stat-value">{{ formatPace(activity.average_speed) }} /km</span>
+                <div *ngIf="usesPace(activity); else speedStat">
+                  <dt>{{ 'activities.table.avg_pace' | translate }}</dt>
+                  <dd>{{ formatPace(activity.average_speed) }}<small>/km</small></dd>
                 </div>
                 <ng-template #speedStat>
-                  <div class="stat">
-                    <span class="stat-label">{{ 'activities.table.avg_speed' | translate }}</span>
-                    <span class="stat-value">{{ activity.average_speed.toFixed(1) }} km/h</span>
+                  <div>
+                    <dt>{{ 'activities.table.avg_speed' | translate }}</dt>
+                    <dd>{{ activity.average_speed | number:'1.1-1' }}<small>km/h</small></dd>
                   </div>
                 </ng-template>
-                <div class="stat">
-                  <span class="stat-label">{{ 'activities.table.elevation' | translate }}</span>
-                  <span class="stat-value">{{ activity.total_elevation_gain | number:'1.0-0' }} m</span>
+                <div>
+                  <dt>{{ 'activities.table.elevation' | translate }}</dt>
+                  <dd>{{ activity.total_elevation_gain | number:'1.0-0' }}<small>m</small></dd>
                 </div>
               </ng-container>
 
-              <ng-container *ngIf="!isCardioActivity(activity.type)">
-                <div class="stat full-width">
-                  <span class="stat-label">{{ 'activities.table.session_duration' | translate }}</span>
-                  <span class="stat-value">{{ formatDuration(activity.elapsed_time) }}</span>
+              <ng-template #sessionOnly>
+                <div>
+                  <dt>{{ 'activities.table.session_duration' | translate }}</dt>
+                  <dd>{{ formatDuration(activity.elapsed_time) }}</dd>
                 </div>
-              </ng-container>
-            </div>
-
-            <a class="strava-link"
-               [href]="'https://www.strava.com/activities/' + activity.id"
-               target="_blank"
-               rel="noopener">{{ 'activities.view_on_strava' | translate }}</a>
-          </div>
-        </div>
-      </div>
+              </ng-template>
+            </dl>
+          </li>
+        </ul>
+      </section>
     </div>
   </div>
 </div>

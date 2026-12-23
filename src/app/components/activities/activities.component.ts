@@ -8,6 +8,9 @@ import {StravaService} from '../../services/strava.service';
 import {PeriodStateService} from '../../services/period-state.service';
 import {Activity} from '../../models/activity';
 import {SpinnerComponent} from '../spinner/spinner.component';
+import {IconComponent} from "../icon/icon.component";
+import {PeriodSelectorComponent} from "../period-selector/period-selector.component";
+import {sportIcon} from "../../utils/share-image";
 import {PeriodType} from "../../types/period";
 import {getSportMetadata} from "../../types/sport-config";
 import {formatPace, usesPace} from "../../utils/pace";
@@ -19,7 +22,9 @@ import {formatPace, usesPace} from "../../utils/pace";
     CommonModule,
     FormsModule,
     TranslateModule,
-    SpinnerComponent
+    SpinnerComponent,
+    IconComponent,
+    PeriodSelectorComponent
   ],
   templateUrl: './activities.component.html',
   styleUrls: ['./activities.component.css']
@@ -29,13 +34,12 @@ export class ActivitiesComponent implements OnInit, OnDestroy {
   groupedActivities: { [key: string]: Activity[] } = {};
   isLoading = false;
   error: string | null = null;
-  selectedPeriod: PeriodType = 'week';
+  selectedPeriod: PeriodType = 'current_year';
   searchTerm = '';
   sportFilter = '';
   availableSports: string[] = [];
   readonly formatPace = formatPace;
 
-  private readonly cardioActivities = ['RUN', 'RIDE', 'WALK', 'HIKE', 'ALPINESKI', 'BACKCOUNTRYSKI'];
   private destroy$ = new Subject<void>();
 
   constructor(
@@ -69,6 +73,10 @@ export class ActivitiesComponent implements OnInit, OnDestroy {
     return getSportMetadata(sportType).labelKey;
   }
 
+  icon(activity: Activity): string {
+    return sportIcon(getSportMetadata(activity.sport_type || activity.type).icon);
+  }
+
   usesPace(activity: Activity): boolean {
     return usesPace(activity.sport_type || activity.type);
   }
@@ -85,10 +93,6 @@ export class ActivitiesComponent implements OnInit, OnDestroy {
 
   get hasResults(): boolean {
     return Object.keys(this.groupedActivities).length > 0;
-  }
-
-  isCardioActivity(type: string): boolean {
-    return this.cardioActivities.includes(type.toUpperCase());
   }
 
   formatDuration(seconds: number): string {

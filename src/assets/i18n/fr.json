@@ -552,5 +552,56 @@
       "kicker": "Mon année en sport",
       "favorite": "Sport préféré"
     }
+  },
+  "overview": {
+    "period": {
+      "week": "7 jours",
+      "month": "30 jours",
+      "other": "Autre année"
+    },
+    "during": {
+      "week": "ces 7 derniers jours",
+      "month": "ces 30 derniers jours",
+      "year": "en {{year}}"
+    },
+    "verbs": {
+      "running": "Tu as couru",
+      "cycling": "Tu as roulé",
+      "walking": "Tu as marché",
+      "other": "Tu as parcouru",
+      "time": "Tu t'es entraîné"
+    },
+    "figures": {
+      "moving": "en mouvement",
+      "pace": "allure moyenne",
+      "speed": "vitesse moyenne",
+      "elevation": "de dénivelé",
+      "per_outing": "par sortie",
+      "elevation_per_outing": "de dénivelé par sortie"
+    },
+    "goal_remaining": "Encore {{remaining}} pour ton objectif",
+    "chart": {
+      "best_month": "{{month}} a été ton plus gros mois",
+      "best_month_ongoing": "{{month}} est ton plus gros mois",
+      "best_day": "Ta plus grosse journée : {{day}}"
+    },
+    "recent": "Dernières sorties",
+    "all_activities": "Toutes les activités",
+    "share": "Partager en story",
+    "best": {
+      "paces": "Meilleures allures",
+      "outings": "Meilleures sorties",
+      "5km": "5 km",
+      "10km": "10 km",
+      "half": "Semi-marathon",
+      "marathon": "Marathon",
+      "longest": "La plus longue",
+      "climb": "Le plus gros dénivelé",
+      "fastest": "La plus rapide",
+      "session": "La plus longue séance"
+    },
+    "empty": "Aucune activité sur cette période. Choisis-en une autre au-dessus.",
+    "no_sport": "Aucun sport à afficher pour l'instant. Choisis tes sports dans les réglages.",
+    "sports_settings": "Choisir les sports affichés"
   }
 }

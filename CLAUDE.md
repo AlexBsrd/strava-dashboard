@@ -111,15 +111,19 @@ See [Deployment](#deployment-1): a Docker build on the Raspberry Pi, nothing dep
 ### Key Components
 
 **DashboardComponent** ([dashboard.component.ts](src/app/components/dashboard/dashboard.component.ts))
-- Main view combining stats cards, charts, and period selector
-- Filters activities by type (running, biking, walking)
+- One sport at a time: `SportTabsComponent` (last choice kept in localStorage `dashboard_sport`) and `PeriodSelectorComponent` (shared with `/activities` through `PeriodStateService`, current year by default)
+- `SportOverviewComponent`: big headline number, key figures, `VolumeChartComponent` (best month or day in orange), latest outings, best paces, story sharing
+- Below: highlights, goals, detailed charts of the selected sport
 - Orchestrates data loading and error handling
+
+**SportSidebarComponent** ([sport-sidebar](src/app/components/sport-sidebar))
+- Settings drawer opened from the header button: displayed sports and groups, comparison options on `/compare`
 
 **Chart Components**
 - ModernActivityChartComponent: Time-series activity visualization
 - PaceScatterComponent: Scatter plot for pace analysis
-- PerformanceDashboardComponent: Performance metrics visualization
-- All use Chart.js with chartjs-plugin-zoom
+- Both use Chart.js with chartjs-plugin-zoom
+- VolumeChartComponent: plain HTML bars, buckets computed in [utils/volume.ts](src/app/utils/volume.ts)
 
 **ShareModalComponent** ([share-modal](src/app/components/share-modal))
 - Exports statistics as Instagram-ready story images
@@ -210,6 +214,7 @@ The app runs at https://strava.bsrd.fr on Alex's Raspberry Pi, behind Traefik. A
 On the Pi, `~/dev/strava-dashboard/` holds both repositories plus the shared `docker-compose.yml`, `.env` and README. To deploy: `git pull` in the repository, then `docker compose up -d --build` in the parent folder.
 
 - [Dockerfile](Dockerfile) builds the app; build args end up in the public JavaScript, so never pass a secret
+- To preview a branch beside production, build a second container with `BASE_HREF=/apercu/` behind a Traefik path rule that strips the prefix: same origin, so the login and cache are shared
 - [nginx.conf](nginx.conf) serves it and proxies `/api` to the backend container, so frontend and API share one origin
 
 The old address, https://alexbsrd.github.io/strava-dashboard/, only serves a redirect page from the `gh-pages` branch: do not deploy the app there. It passes goals and settings to the new site ([legacy-import.ts](src/app/utils/legacy-import.ts)).
@@ -242,7 +247,7 @@ For real data, log in to Strava manually in the browser instead.
 1. Update PeriodType in [src/app/types/period.ts](src/app/types/period.ts)
 2. Add period logic in ActivityCacheService.getFilteredActivities()
 3. Update cache refresh logic in ActivityCacheService.needsRefresh()
-4. Add UI option in the dashboard period bar and the sidebar
+4. Add UI option in PeriodSelectorComponent
 
 ### Using the Period Comparison Feature
 The comparison feature ([/compare](src/app/components/comparison)) allows users to compare statistics between two time periods:

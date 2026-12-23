@@ -20,7 +20,6 @@ import {
 } from '../../types/sport-config';
 import { SportGroupItemComponent } from './sport-group-item/sport-group-item.component';
 import { Activity } from '../../models/activity';
-import { PeriodType } from '../../types/period';
 import { ComparisonPeriod, ComparisonPreset } from '../../types/comparison';
 
 @Component({
@@ -64,11 +63,6 @@ export class SportSidebarComponent implements OnInit, OnDestroy, OnChanges {
   // Cache pour le comptage des activités
   private activityCountCache = new Map<string, number>();
 
-  // ========== Sélection de période (Dashboard) ==========
-  dashboardPeriods: { value: PeriodType; labelKey: string }[] = [];
-  availableYears: number[] = [];
-  selectedDashboardPeriod: PeriodType = 'week';
-
   // ========== Sélection de comparaison (Compare) ==========
   comparisonPresets: ComparisonPreset[] = [];
   selectedPresetIndex: number | null = null;
@@ -95,20 +89,6 @@ export class SportSidebarComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   ngOnInit(): void {
-    // Générer la liste des périodes standards (sans les années)
-    this.dashboardPeriods = [
-      { value: 'week', labelKey: 'sidebar.period.last7days' },
-      { value: 'month', labelKey: 'sidebar.period.last30days' },
-      { value: 'current_year', labelKey: 'sidebar.period.sinceJan1' }
-    ];
-
-    // Générer la liste des années disponibles (de l'année en cours à 2020)
-    const currentYear = new Date().getFullYear();
-    const startYear = 2020;
-    for (let year = currentYear; year >= startYear; year--) {
-      this.availableYears.push(year);
-    }
-
     // S'abonner aux changements de groupes
     this.sportConfigService.allGroups$
       .pipe(takeUntil(this.destroy$))
@@ -122,13 +102,6 @@ export class SportSidebarComponent implements OnInit, OnDestroy, OnChanges {
       .pipe(takeUntil(this.destroy$))
       .subscribe(types => {
         this.ungroupedTypes = types;
-      });
-
-    // S'abonner aux changements de période du dashboard
-    this.periodStateService.dashboardPeriod$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(period => {
-        this.selectedDashboardPeriod = period;
       });
 
     // S'abonner aux périodes de comparaison
@@ -449,7 +422,7 @@ export class SportSidebarComponent implements OnInit, OnDestroy, OnChanges {
     return Array.from(allTypes).sort();
   }
 
-  // ==================== Sélection de période (Dashboard) ====================
+  // ==================== Page affichée ====================
 
   /** Vérifie si on est sur la page Dashboard */
   isDashboardPage(): boolean {
@@ -459,33 +432,6 @@ export class SportSidebarComponent implements OnInit, OnDestroy, OnChanges {
   /** Vérifie si on est sur la page Comparer */
   isComparePage(): boolean {
     return this.currentRoute === '/compare';
-  }
-
-  /** Vérifie si on est sur la page Activités */
-  isActivitiesPage(): boolean {
-    return this.currentRoute === '/activities';
-  }
-
-  /** Sélectionne une période pour le dashboard */
-  selectDashboardPeriod(period: PeriodType): void {
-    this.periodStateService.setDashboardPeriod(period);
-  }
-
-  /** Sélectionne une année pour le dashboard */
-  selectDashboardYear(year: number): void {
-    this.periodStateService.setDashboardPeriod(year.toString());
-  }
-
-  /** Vérifie si une année est sélectionnée */
-  isYearSelected(): boolean {
-    const year = parseInt(this.selectedDashboardPeriod, 10);
-    return !isNaN(year);
-  }
-
-  /** Obtient l'année sélectionnée ou null */
-  getSelectedYear(): number | null {
-    const year = parseInt(this.selectedDashboardPeriod, 10);
-    return !isNaN(year) ? year : null;
   }
 
   // ==================== Sélection de comparaison (Compare) ====================

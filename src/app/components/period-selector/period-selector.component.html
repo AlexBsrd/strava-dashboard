@@ -1,0 +1,22 @@
+<div class="period-selector" role="group" [attr.aria-label]="'sidebar.period.title' | translate">
+  @if (period$ | async; as period) {
+    <button type="button" [attr.aria-pressed]="period === 'week'" (click)="select('week')">
+      {{ 'overview.period.week' | translate }}
+    </button>
+    <button type="button" [attr.aria-pressed]="period === 'month'" (click)="select('month')">
+      {{ 'overview.period.month' | translate }}
+    </button>
+    <button type="button" [attr.aria-pressed]="isCurrentYear(period)" (click)="select('current_year')">
+      {{ currentYear }}
+    </button>
+    <select
+      [class.active]="isPastYear(period)"
+      [attr.aria-label]="'sidebar.period.selectYear' | translate"
+      (change)="select($any($event.target).value)">
+      <option value="" disabled [selected]="!isPastYear(period)">{{ 'overview.period.other' | translate }}</option>
+      @for (year of pastYears; track year) {
+        <option [value]="year" [selected]="period === '' + year">{{ year }}</option>
+      }
+    </select>
+  }
+</div>

@@ -2,6 +2,7 @@ import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { GoalProgress } from '../../models/goal';
+import { formatNumber, localeOf } from '../../utils/format';
 
 @Component({
   selector: 'app-goal-card',
@@ -31,18 +32,15 @@ export class GoalCardComponent {
     return 'var(--yellow-600)';
   }
 
-  get statusIcon(): string {
-    if (!this.progress) return '🎯';
-    if (this.progress.isCompleted) return '✅';
-    if (this.progress.isOnTrack) return '📈';
-    return '⚠️';
+  formatNumber(value: number): string {
+    return formatNumber(value, localeOf(this.translateService.currentLang));
   }
 
   formatValue(value: number, type: string): string {
     const count = Math.floor(value);
     switch (type) {
       case 'distance':
-        return `${value.toFixed(1)} km`;
+        return `${this.formatNumber(value)} km`;
       case 'time':
         const hours = Math.floor(value / 3600);
         const minutes = Math.floor((value % 3600) / 60);
@@ -53,7 +51,7 @@ export class GoalCardComponent {
           : this.translateService.instant('common.plurals.activity_other');
         return `${count} ${activityLabel}`;
       default:
-        return value.toFixed(1);
+        return this.formatNumber(value);
     }
   }
 

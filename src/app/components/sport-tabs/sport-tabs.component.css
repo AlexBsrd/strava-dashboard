@@ -1,0 +1,60 @@
+.sport-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 14px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: 600 1rem 'Inter', sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+button app-icon {
+  font-size: 1.4rem;
+  color: var(--sport-color, var(--primary-500));
+}
+
+button:hover {
+  background: var(--gray-200);
+}
+
+button[aria-pressed='true'] {
+  background: var(--primary-500);
+  color: var(--on-primary);
+}
+
+button[aria-pressed='true'] app-icon {
+  color: inherit;
+}
+
+@media (max-width: 768px) {
+  .sport-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* le contour de focus ne doit pas être coupé par le défilement */
+    margin: -4px;
+    padding: 4px;
+  }
+
+  button {
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 76px;
+    padding: 8px 10px;
+    font-size: 0.82rem;
+  }
+}

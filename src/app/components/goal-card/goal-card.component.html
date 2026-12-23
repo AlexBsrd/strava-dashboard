@@ -1,7 +1,6 @@
 <div class="goal-card" *ngIf="progress">
   <div class="goal-header">
     <div class="goal-title-section">
-      <span class="goal-icon">{{ statusIcon }}</span>
       <div class="goal-info">
         <h3 class="goal-name">{{ progress.goal.name }}</h3>
         <p class="goal-period">{{ getPeriodLabel(progress.goal.period) }}</p>
@@ -30,7 +29,7 @@
     </div>
     <div class="stat">
       <span class="stat-label">{{ 'goals.card.completed' | translate }}</span>
-      <span class="stat-value">{{ progress.percentage.toFixed(1) }}%</span>
+      <span class="stat-value">{{ formatNumber(progress.percentage) }} %</span>
     </div>
   </div>
 

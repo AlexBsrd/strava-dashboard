@@ -10,7 +10,7 @@ import { ComparisonService } from './comparison.service';
 })
 export class PeriodStateService {
   // État pour la page Dashboard
-  private dashboardPeriod = new BehaviorSubject<PeriodType>('week');
+  private dashboardPeriod = new BehaviorSubject<PeriodType>('current_year');
   dashboardPeriod$ = this.dashboardPeriod.asObservable();
 
   // État pour la page Comparer

@@ -112,16 +112,25 @@
   --transition-transform: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   --transition-opacity: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
-  /* ===== Liquid Glass (thème clair) ===== */
-  /* --glass-bg : tint semi-opaque (garde le texte lisible) */
-  /* --glass-strong : pour le chrome qui recouvre du contenu défilant */
-  --glass-bg: rgba(255, 255, 255, 0.55);
-  --glass-strong: rgba(255, 255, 255, 0.72);
-  --glass-border: rgba(255, 255, 255, 0.65);
-  --glass-blur: 20px;
-  --glass-saturate: 180%;
-  --glass-shadow: 0 8px 32px -10px rgba(31, 38, 60, 0.22);
-  --glass-inset: inset 0 1px 0 0 rgba(255, 255, 255, 0.65);
+  /* ===== Surfaces « Chrono » : aplats, sans flou ni ombre ===== */
+  /* Les noms --glass-* restent utilisés par les pages existantes */
+  --glass-bg: var(--bg-primary);
+  --glass-strong: var(--bg-primary);
+  --glass-border: transparent;
+  --glass-blur: 0px;
+  --glass-saturate: 100%;
+  --glass-shadow: 0 0 0 0 transparent;
+  --glass-inset: 0 0 0 0 transparent;
+
+  /* Texte posé sur l'orange */
+  --on-primary: #1a1b1e;
+  /* Barres de graphique, jauges, boutons segmentés */
+  --bar: #c9ccd2;
+  --bar-hover: #aeb2ba;
+  --track: #dfe1e6;
+  --segment-bg: #e4e6ea;
+  --segment-active-bg: #ffffff;
+  --segment-active-ink: #1a1b1e;
 }
 
 /* Thème sombre */
@@ -137,14 +146,14 @@
   --primary-800: #ffc5a8;
   --primary-900: #ffe4d5;
 
-  /* Gris neutres pour le thème sombre (légèrement éclairci) */
-  --gray-50: #1e1f22;
-  --gray-100: #2a2c2f;
-  --gray-200: #41444a;
-  --gray-300: #565a60;
+  /* Gris neutres pour le thème sombre  */
+  --gray-50: #1a1b1e;
+  --gray-100: #26282c;
+  --gray-200: #383b40;
+  --gray-300: #54585f;
   --gray-400: #74767a;
   --gray-500: #91939a;
-  --gray-600: #adafb4;
+  --gray-600: #a9acb3;
   --gray-700: #c9cbcf;
   --gray-800: #e5e6e9;
   --gray-900: #f6f7f9;
@@ -153,7 +162,7 @@
   --bg-primary: var(--gray-100);
   --bg-secondary: var(--gray-50);
   --text-primary: var(--gray-900);
-  --text-secondary: var(--gray-700);
+  --text-secondary: var(--gray-600);
   --text-tertiary: var(--gray-500);
 
   /* Accent "allure" plus lumineux en sombre */
@@ -167,13 +176,10 @@
   --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.5);
 
-  /* ===== Liquid Glass (thème sombre) ===== */
-  --glass-bg: rgba(42, 44, 49, 0.52);
-  --glass-strong: rgba(28, 29, 33, 0.72);
-  --glass-border: rgba(255, 255, 255, 0.10);
-  --glass-shadow: 0 8px 32px -10px rgba(0, 0, 0, 0.6);
-  --glass-inset: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+  --bar: #54585f;
+  --bar-hover: #6b7078;
+  --track: #43464c;
+  --segment-bg: #26282c;
+  --segment-active-bg: #f6f7f9;
+  --segment-active-ink: #1a1b1e;
 }
-
-
-

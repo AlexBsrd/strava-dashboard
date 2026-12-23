@@ -1,0 +1,112 @@
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.bars {
+  display: flex;
+  align-items: stretch;
+  height: 300px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.track {
+  flex: 1;
+  width: 72%;
+  min-height: 0;
+  /* place pour le chiffre de la plus grosse barre */
+  padding-top: 30px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.bar {
+  width: 100%;
+  min-height: 3px;
+  flex-shrink: 1;
+  border-radius: 4px 4px 0 0;
+  background: var(--bar);
+}
+
+.value {
+  flex: none;
+  margin: -24px 0 6px;
+  font: 600 1.2rem/18px var(--font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.label {
+  font-size: 0.875rem;
+  line-height: 1.2;
+  color: var(--text-secondary);
+}
+
+.best .bar {
+  background: var(--primary-500);
+}
+
+li:hover .bar {
+  background: var(--bar-hover);
+}
+
+li.best:hover .bar {
+  background: var(--primary-600);
+}
+
+/* 30 jours : un chiffre au survol, une date sur cinq */
+.dense .value {
+  visibility: hidden;
+}
+
+.dense .best .value,
+.dense li:hover .value {
+  visibility: visible;
+}
+
+.dense:hover .best:not(:hover) .value {
+  visibility: hidden;
+}
+
+.dense li:not(:nth-child(5n + 1)) .label {
+  visibility: hidden;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .bars {
+    height: 200px;
+  }
+
+  .value {
+    font-size: 1rem;
+  }
+
+  .label {
+    font-size: 0.75rem;
+  }
+}

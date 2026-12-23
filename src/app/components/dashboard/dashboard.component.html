@@ -31,50 +31,33 @@
       </div>
     </div>
 
-    <div *ngIf="!error && !authError">
-      <!-- Sélecteur de période visible (mobile) -->
-      <div class="period-bar">
-        <div class="period-chips">
-          <button
-            *ngFor="let opt of periodOptions"
-            class="period-chip"
-            [class.active]="selectedPeriod === opt.value"
-            (click)="selectPeriod(opt.value)">
-            {{ opt.labelKey | translate }}
-          </button>
-        </div>
-        <select
-          class="period-year"
-          [class.active]="isYearSelected"
-          [value]="selectedYear || ''"
-          (change)="selectYear(+$any($event.target).value)">
-          <option value="" disabled>{{ 'sidebar.period.selectYear' | translate }}</option>
-          <option *ngFor="let year of availableYears" [value]="year">
-            {{ 'sidebar.period.year' | translate:{ year: year } }}
-          </option>
-        </select>
+    <div *ngIf="!error && !authError" class="dashboard">
+      <div class="toolbar">
+        <app-sport-tabs
+          [groups]="sportGroups"
+          [selectedId]="selected?.group?.id ?? null"
+          (selectedIdChange)="selectSport($event)">
+        </app-sport-tabs>
+        <app-period-selector></app-period-selector>
       </div>
 
-      <div class="sync-bar">
-        <span *ngIf="lastSync" class="sync-time">
-          {{ 'dashboard.sync.last' | translate:{ date: lastSyncDay, time: (lastSync | date:'HH:mm') } }}
-        </span>
-        <button class="sync-button" (click)="refreshActivities()" [disabled]="isSyncing">
-          <span class="sync-icon" [class.spinning]="isSyncing" aria-hidden="true">⟳</span>
-          {{ (isSyncing ? 'dashboard.sync.syncing' : 'dashboard.sync.refresh') | translate }}
-        </button>
-      </div>
+      <app-sport-overview
+        *ngIf="selected; else noSport"
+        [group]="selected.group"
+        [stats]="selected.stats"
+        [activities]="selected.activities"
+        [period]="selectedPeriod"
+        [goals]="displayPreferences.showGoals ? goalProgresses : []">
+      </app-sport-overview>
+      <ng-template #noSport>
+        <p class="no-sport">{{ 'overview.no_sport' | translate }}</p>
+      </ng-template>
 
       <app-highlights [goals]="goalProgresses"></app-highlights>
 
-      <app-performance-dashboard
-        [activities]="runningActivityData">
-      </app-performance-dashboard>
-
-      <!-- Goals Section -->
-      <div class="goals-section" *ngIf="displayPreferences.showGoals && !isLoading">
+      <section class="goals-section" *ngIf="displayPreferences.showGoals">
+        <h2>{{ 'dashboard.goals.title' | translate }}</h2>
         <div class="goals-grid">
-          <!-- Goal Cards (limited to 4) -->
           <app-goal-card
             *ngFor="let progress of limitedGoalProgresses"
             [progress]="progress"
@@ -82,53 +65,39 @@
             (delete)="onDeleteGoal($event)">
           </app-goal-card>
 
-          <!-- Add Goal Card -->
           <button class="add-goal-card" (click)="openCreateGoalForm()">
-            <svg viewBox="0 0 24 24" width="32" height="32" class="add-icon">
+            <svg viewBox="0 0 24 24" width="24" height="24" class="add-icon" aria-hidden="true">
               <path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
             </svg>
             <span class="add-label">{{ 'dashboard.goals.add' | translate }}</span>
           </button>
         </div>
-      </div>
+      </section>
 
-      <div class="activity-type-container">
-        <!-- Stats par groupe de sports (dynamique) -->
-        <ng-container *ngFor="let groupData of groupedStatsData; trackBy: trackByGroupId">
-          <app-stats-list
-            *ngIf="groupData.stats.numberOfActivities > 0"
-            [title]="groupData.group.nameKey | translate"
-            [stats]="groupData.stats"
-            [selectedPeriod]="selectedPeriod"
-            [groupColor]="groupData.group.color"
-            [groupIcon]="groupData.group.icon"
-            [visibleMetrics]="groupData.group.visibleMetrics"
-            [showPace]="groupUsesPace(groupData.group)">
-          </app-stats-list>
-        </ng-container>
-
+      <div class="charts" *ngIf="chartSport as sport">
         <app-modern-activity-chart
-          [activities]="allActivities"
+          [activities]="selected!.activities"
+          [sport]="sport"
           [period]="selectedPeriod">
         </app-modern-activity-chart>
 
         <app-pace-scatter
-          [activities]="allActivities">
+          [activities]="selected!.activities"
+          [sport]="sport">
         </app-pace-scatter>
+      </div>
+
+      <div class="sync-bar">
+        <span *ngIf="lastSync">
+          {{ 'dashboard.sync.last' | translate:{ date: lastSyncDay, time: (lastSync | date:'HH:mm') } }}
+        </span>
+        <button class="sync-button" (click)="refreshActivities()" [disabled]="isSyncing">
+          <app-icon name="refresh" [class.spinning]="isSyncing"></app-icon>
+          {{ (isSyncing ? 'dashboard.sync.syncing' : 'dashboard.sync.refresh') | translate }}
+        </button>
       </div>
     </div>
   </ng-container>
-
-  <!-- Dev banner déplacé en bas -->
-  <div *ngIf="!authError" class="dev-banner">
-    <div class="dev-banner-content">
-      <svg class="dev-icon" viewBox="0 0 24 24" width="16" height="16">
-        <path fill="currentColor"
-              d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm-1-5h2v2h-2zm0-8h2v6h-2z"/>
-      </svg>
-      <span>{{ 'dashboard.dev_banner.title' | translate }}</span>
-    </div>
-  </div>
 
   <!-- Goal Form Modal -->
   <app-goal-form

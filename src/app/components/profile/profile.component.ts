@@ -25,7 +25,8 @@ export const fadeIn = trigger('fadeIn', [
   standalone: true,
   imports: [CommonModule, TranslateModule, ProfileSkeletonComponent, SportIconComponent, ActivityHeatmapComponent],
   templateUrl: './profile.component.html',
-  styleUrls: ['./profile.component.css']
+  styleUrls: ['./profile.component.css'],
+  animations: [fadeIn]
 })
 export class ProfileComponent implements OnInit, OnDestroy {
   profile: AthleteProfile | null = null;

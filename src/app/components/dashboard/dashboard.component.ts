@@ -2,16 +2,13 @@
 import {Component, OnDestroy, OnInit} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {Router} from '@angular/router';
-import {Subject, takeUntil, distinctUntilChanged} from 'rxjs';
+import {Subject, skip, takeUntil, distinctUntilChanged} from 'rxjs';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {StravaService} from '../../services/strava.service';
 import {AuthService} from '../../services/auth.service';
-import {usesPace} from '../../utils/pace';
 import {StatsService} from '../../services/stats.service';
 import {Stats} from "../../models/stats";
-import {StatsListComponent} from "../stats-list/stats-list.component";
 import {SpinnerComponent} from "../spinner/spinner.component";
-import {PerformanceDashboardComponent} from "../performance-dashboard/performance-dashboard.component";
 import {ModernActivityChartComponent} from "../modern-activity-chart/modern-activity-chart.component";
 import {Activity} from "../../models/activity";
 import {PaceScatterComponent} from "../pace-scatter/pace-scatter.component";
@@ -25,7 +22,14 @@ import {Goal, GoalProgress} from "../../models/goal";
 import {GoalCardComponent} from "../goal-card/goal-card.component";
 import {GoalFormComponent} from "../goal-form/goal-form.component";
 import {DisplayPreferencesService, DisplayPreferences} from "../../services/display-preferences.service";
+import {IconComponent} from "../icon/icon.component";
 import {HighlightsComponent} from "../highlights/highlights.component";
+import {PeriodSelectorComponent} from "../period-selector/period-selector.component";
+import {SportTabsComponent} from "../sport-tabs/sport-tabs.component";
+import {SportOverviewComponent} from "../sport-overview/sport-overview.component";
+
+/** Dernier onglet de sport ouvert */
+const SPORT_KEY = 'dashboard_sport';
 
 /** Interface pour les données groupées par sport */
 interface GroupedStatsData {
@@ -40,14 +44,16 @@ interface GroupedStatsData {
   imports: [
     CommonModule,
     TranslateModule,
-    StatsListComponent,
     SpinnerComponent,
-    PerformanceDashboardComponent,
     ModernActivityChartComponent,
     PaceScatterComponent,
     GoalCardComponent,
     GoalFormComponent,
-    HighlightsComponent
+    HighlightsComponent,
+    PeriodSelectorComponent,
+    SportTabsComponent,
+    SportOverviewComponent,
+    IconComponent
   ],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.css']
@@ -55,15 +61,7 @@ interface GroupedStatsData {
 export class DashboardComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
 
-  selectedPeriod: PeriodType = 'week';
-
-  // Sélecteur de période visible (mobile)
-  periodOptions: { value: PeriodType; labelKey: string }[] = [
-    { value: 'week', labelKey: 'sidebar.period.last7days' },
-    { value: 'month', labelKey: 'sidebar.period.last30days' },
-    { value: 'current_year', labelKey: 'sidebar.period.sinceJan1' }
-  ];
-  availableYears: number[] = [];
+  selectedPeriod: PeriodType;
 
   isLoading = false;
   isInitialLoad = true;
@@ -74,9 +72,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   // Données groupées dynamiques
   groupedStatsData: GroupedStatsData[] = [];
-
-  // Données pour le PerformanceDashboard (uniquement les activités de course)
-  runningActivityData: Activity[] = [];
+  /** Sports proposés en onglets, et celui qui est affiché */
+  sportGroups: SportGroup[] = [];
+  selected: GroupedStatsData | null = null;
 
   allActivities: Activity[] = [];
 
@@ -100,17 +98,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
     private goalService: GoalService,
     private displayPreferencesService: DisplayPreferencesService,
     private translateService: TranslateService
-  ) {}
+  ) {
+    this.selectedPeriod = this.periodStateService.getDashboardPeriod();
+  }
 
   ngOnInit() {
     if (!this.checkAuth()) {
       return;
-    }
-
-    // Générer la liste des années disponibles (année courante → 2020)
-    const currentYear = new Date().getFullYear();
-    for (let year = currentYear; year >= 2020; year--) {
-      this.availableYears.push(year);
     }
 
     // S'abonner aux préférences d'affichage
@@ -121,16 +115,17 @@ export class DashboardComponent implements OnInit, OnDestroy {
       });
 
     // S'abonner aux changements de configuration des sports (config complète pour détecter les changements de types)
+    // (skip : la configuration initiale est lue par le premier affichage)
     this.sportConfigService.config$
-      .pipe(takeUntil(this.destroy$))
+      .pipe(skip(1), takeUntil(this.destroy$))
       .subscribe(() => {
         // Re-filtrer les activités quand la config change
-        if (this.allActivities.length > 0) {
+        if (this.activityCache.getAllActivities().length > 0) {
           this.updateActivitiesDisplay(this.allActivities);
         }
       });
 
-    // S'abonner aux changements de période depuis la sidebar
+    // S'abonner aux changements de période depuis le sélecteur
     this.periodStateService.dashboardPeriod$
       .pipe(
         takeUntil(this.destroy$),
@@ -159,35 +154,18 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  onPeriodChange(period: PeriodType) {
-    this.selectedPeriod = period;
-    if (!this.checkAuth()) {
-      return;
-    }
-    this.loadData();
+  /** Affiche un autre sport et s'en souvient pour la prochaine visite */
+  selectSport(groupId: string): void {
+    this.selected = this.groupedStatsData.find(data => data.group.id === groupId) ?? null;
+    localStorage.setItem(SPORT_KEY, groupId);
   }
 
-  /** Sélectionne une période standard depuis le sélecteur visible */
-  selectPeriod(period: PeriodType): void {
-    this.periodStateService.setDashboardPeriod(period);
-  }
-
-  /** Sélectionne une année depuis le menu déroulant */
-  selectYear(year: number): void {
-    if (!isNaN(year)) {
-      this.periodStateService.setDashboardPeriod(year.toString());
-    }
-  }
-
-  /** Vrai si la période sélectionnée est une année (format YYYY) */
-  get isYearSelected(): boolean {
-    return !isNaN(parseInt(this.selectedPeriod, 10));
-  }
-
-  /** Année sélectionnée ou null */
-  get selectedYear(): number | null {
-    const year = parseInt(this.selectedPeriod, 10);
-    return !isNaN(year) ? year : null;
+  /** Famille de sport attendue par les graphiques détaillés, null s'ils n'ont rien à montrer pour ce sport */
+  get chartSport(): string | null {
+    const categories = new Set(this.selected?.group.types.map(type => getSportMetadata(type).category));
+    if (categories.has('running')) return 'Run';
+    if (categories.has('cycling')) return 'Ride';
+    return categories.has('walking') ? 'Walk/Hike' : null;
   }
 
   reconnectToStrava() {
@@ -318,42 +296,44 @@ export class DashboardComponent implements OnInit, OnDestroy {
       // Utiliser sport_type pour le filtrage (ex: TrailRun)
       const typeActivities = activities.filter(a => (a.sport_type || a.type) === type);
 
-      if (typeActivities.length > 0) {
-        // Récupérer la configuration des métriques pour ce sport
-        const sportConfig = this.sportConfigService.getUngroupedSportConfig(type);
-        const visibleMetrics = sportConfig?.visibleMetrics || getRecommendedMetrics([type]);
+      // Récupérer la configuration des métriques pour ce sport
+      const sportConfig = this.sportConfigService.getUngroupedSportConfig(type);
+      const visibleMetrics = sportConfig?.visibleMetrics || getRecommendedMetrics([type]);
 
-        // Créer un groupe virtuel pour ce sport individuel
-        const virtualGroup: SportGroup = {
-          id: `individual-${type}`,
-          nameKey: metadata.labelKey,
-          types: [type],
-          icon: metadata.icon,
-          color: this.getColorForCategory(metadata.category),
-          isDefault: false,
-          isEnabled: true,
-          order: 999, // À la fin
-          visibleMetrics: visibleMetrics
-        };
+      // Créer un groupe virtuel pour ce sport individuel
+      const virtualGroup: SportGroup = {
+        id: `individual-${type}`,
+        nameKey: metadata.labelKey,
+        types: [type],
+        icon: metadata.icon,
+        color: this.getColorForCategory(metadata.category),
+        isDefault: false,
+        isEnabled: true,
+        order: 999, // À la fin
+        visibleMetrics: visibleMetrics
+      };
 
-        this.groupedStatsData.push({
-          group: virtualGroup,
-          activities: typeActivities,
-          stats: this.statsService.calculateStats(typeActivities)
-        });
-      }
+      this.groupedStatsData.push({
+        group: virtualGroup,
+        activities: typeActivities,
+        stats: this.statsService.calculateStats(typeActivities)
+      });
     }
 
-    // Extraire les activités de course pour le PerformanceDashboard
-    // On cherche le groupe "running" par défaut ou un groupe contenant des types Run
-    const runningGroup = enabledGroups.find(g => g.id === 'running') ||
-      enabledGroups.find(g => g.types.some(t => t.includes('Run')));
-    if (runningGroup) {
-      this.runningActivityData = this.sportConfigService.filterActivitiesByGroup(activities, runningGroup);
-    } else {
-      // Fallback: filtrer directement les activités de type Run
-      this.runningActivityData = activities.filter(a => a.type.includes('Run'));
-    }
+    this.updateSportTabs();
+  }
+
+  /** Un onglet par sport déjà pratiqué, même sans sortie sur la période : les onglets ne bougent pas quand on en change */
+  private updateSportTabs(): void {
+    const allActivities = this.activityCache.getAllActivities();
+    const practised = this.groupedStatsData.filter(({group}) =>
+      this.sportConfigService.filterActivitiesByGroup(allActivities, group).length > 0);
+    this.sportGroups = practised.map(data => data.group);
+
+    const wanted = this.selected?.group.id ?? localStorage.getItem(SPORT_KEY);
+    this.selected = practised.find(data => data.group.id === wanted)
+      ?? practised.find(data => data.activities.length > 0)
+      ?? practised[0] ?? null;
   }
 
   /** Retourne une couleur par défaut selon la catégorie de sport */
@@ -368,16 +348,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
       'other': '#f97316'
     };
     return colors[category] || '#6b7280';
-  }
-
-  /** Allure plutôt que vitesse si le groupe ne contient que de la course ou de la marche */
-  groupUsesPace(group: SportGroup): boolean {
-    return group.types.length > 0 && group.types.every(usesPace);
-  }
-
-  /** Helper pour le trackBy dans le template */
-  trackByGroupId(index: number, item: GroupedStatsData): string {
-    return item.group.id;
   }
 
   private checkAuth(): boolean {

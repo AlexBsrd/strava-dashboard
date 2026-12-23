@@ -2,10 +2,10 @@
 <div class="app-wrapper" [class.with-bottom-nav]="showChrome">
   <header class="app-header" *ngIf="showChrome" [class.hidden]="!isHeaderVisible">
     <div class="header-content">
-      <div class="logo-section">
-        <img src="assets/images/strava-logo.png" alt="Strava" class="strava-logo"/>
-        <h1>Dashboard</h1>
-      </div>
+      <a class="logo-section" routerLink="/">
+        <img src="favicon.svg" alt="" class="logo" width="36" height="36"/>
+        <span>Strava Dashboard</span>
+      </a>
 
       <!-- Navigation pages (desktop) -->
       <nav class="nav-pages">
@@ -13,55 +13,55 @@
         <a routerLink="/compare" routerLinkActive="active" class="nav-link">{{ 'navigation.menu.compare' | translate }}</a>
         <a routerLink="/activities" routerLinkActive="active" class="nav-link">{{ 'navigation.menu.activities' | translate }}</a>
         <a routerLink="/profile" routerLinkActive="active" class="nav-link">{{ 'navigation.menu.profile' | translate }}</a>
-        <a routerLink="/recap" class="nav-link"><app-icon name="sparkles"></app-icon>{{ 'navigation.menu.recap' | translate }}</a>
+        <a routerLink="/recap" class="nav-link">{{ 'navigation.menu.recap' | translate }}</a>
       </nav>
 
       <!-- Contrôles globaux -->
       <div class="header-controls">
         <button
-          class="icon-button settings-button mobile-only"
+          class="icon-button"
           (click)="toggleSportConfig()"
-          [attr.aria-label]="'navigation.menu.configuration' | translate"
+          [attr.aria-label]="'overview.sports_settings' | translate"
+          [title]="'overview.sports_settings' | translate"
+          [attr.aria-expanded]="sportConfigOpen"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3"/>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 6h8M16 6h4M4 12h2M10 12h10M4 18h10M18 18h2"/>
+            <circle cx="14" cy="6" r="2"/>
+            <circle cx="8" cy="12" r="2"/>
+            <circle cx="16" cy="18" r="2"/>
           </svg>
         </button>
         <button
-          class="language-toggle"
+          class="icon-button language-toggle"
           (click)="toggleLanguage()"
           [attr.aria-label]="'navigation.a11y.switch_language' | translate"
         >
           {{ currentLang | uppercase }}
         </button>
         <button
-          class="theme-toggle"
-          [class.dark]="isDarkTheme"
+          class="icon-button"
           (click)="toggleTheme()"
           [attr.aria-label]="(isDarkTheme ? 'navigation.a11y.theme_to_light' : 'navigation.a11y.theme_to_dark') | translate"
         >
-          <div class="toggle-track">
-            <div class="toggle-thumb">
-              <svg class="icon sun-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="12" cy="12" r="5" fill="currentColor"/>
-                <path d="M12 1v3M12 20v3M21 12h-3M6 12H3M18.5 18.5l-2-2M7.5 7.5l-2-2M18.5 5.5l-2 2M7.5 16.5l-2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-              <svg class="icon moon-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="currentColor"/>
-              </svg>
-            </div>
-          </div>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <g *ngIf="isDarkTheme; else moon">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19"/>
+            </g>
+            <ng-template #moon>
+              <svg:path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+            </ng-template>
+          </svg>
         </button>
       </div>
     </div>
   </header>
 
   <div class="content-wrapper">
-    <!-- Sidebar (desktop: toujours visible, mobile: bottom sheet) -->
+    <!-- Réglages des sports : panneau ouvert depuis l'en-tête -->
     <app-sport-sidebar
       *ngIf="showChrome"
-      class="sidebar-desktop"
       [activities]="filteredActivities"
       [isMobileOpen]="sportConfigOpen"
       [currentRoute]="currentRoute"

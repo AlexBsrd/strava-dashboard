@@ -2,12 +2,9 @@
   <!-- Header -->
   <div class="sidebar-header">
     <h2 class="sidebar-title">
-      <ng-container *ngIf="isDashboardPage()">{{ 'sidebar.titles.stats' | translate }}</ng-container>
-      <ng-container *ngIf="isComparePage()">{{ 'sidebar.titles.compare' | translate }}</ng-container>
-      <ng-container *ngIf="isActivitiesPage()">{{ 'sidebar.titles.activities' | translate }}</ng-container>
-      <ng-container *ngIf="!isDashboardPage() && !isComparePage() && !isActivitiesPage()">{{ 'sidebar.titles.configuration' | translate }}</ng-container>
+      {{ (isComparePage() ? 'sidebar.titles.compare' : 'overview.sports_settings') | translate }}
     </h2>
-    <button class="close-btn mobile-only" (click)="closeMobile.emit()" [attr.aria-label]="'sidebar.close' | translate">
+    <button class="close-btn" (click)="closeMobile.emit()" [attr.aria-label]="'sidebar.close' | translate">
       <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <line x1="18" y1="6" x2="6" y2="18"></line>
         <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -17,36 +14,6 @@
 
   <!-- Body -->
   <div class="sidebar-body">
-    <!-- ========== Sélection de période (Dashboard et Activities) ========== -->
-    <section class="sidebar-section period-section" *ngIf="isDashboardPage() || isActivitiesPage()">
-      <div class="section-header">
-        <span class="section-title">{{ 'sidebar.period.title' | translate }}</span>
-      </div>
-      <div class="period-list">
-        <button
-          *ngFor="let period of dashboardPeriods"
-          class="period-btn"
-          [class.active]="selectedDashboardPeriod === period.value"
-          (click)="selectDashboardPeriod(period.value)"
-        >
-          {{ period.labelKey | translate }}
-        </button>
-
-        <!-- Sélecteur d'année -->
-        <select
-          class="period-select"
-          [class.active]="isYearSelected()"
-          [value]="getSelectedYear() || ''"
-          (change)="selectDashboardYear(+$any($event.target).value)"
-        >
-          <option value="" disabled>{{ 'sidebar.period.selectYear' | translate }}</option>
-          <option *ngFor="let year of availableYears" [value]="year">
-            {{ 'sidebar.period.year' | translate:{ year: year } }}
-          </option>
-        </select>
-      </div>
-    </section>
-
     <!-- ========== Sélection de comparaison (Compare) ========== -->
     <section class="sidebar-section comparison-section" *ngIf="isComparePage()">
       <div class="section-header">
@@ -142,7 +109,7 @@
     </section>
 
     <!-- Séparateur si on a une section de période -->
-    <div class="section-divider" *ngIf="isDashboardPage() || isComparePage() || isActivitiesPage()"></div>
+    <div class="section-divider" *ngIf="isComparePage()"></div>
 
     <!-- ========== Options d'affichage (Dashboard uniquement) ========== -->
     <section class="sidebar-section display-options-section" *ngIf="isDashboardPage()">

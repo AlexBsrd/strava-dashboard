@@ -1,0 +1,55 @@
+.period-selector {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--segment-bg);
+}
+
+button,
+select {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: 500 0.95rem 'Inter', sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+select {
+  field-sizing: content;
+  appearance: none;
+  text-align: center;
+  text-align-last: center;
+}
+
+select option {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+button:hover,
+select:hover {
+  color: var(--text-primary);
+}
+
+button[aria-pressed='true'],
+select.active {
+  background: var(--segment-active-bg);
+  color: var(--segment-active-ink);
+  font-weight: 600;
+}
+
+@media (max-width: 480px) {
+  button,
+  select {
+    padding: 0 0.35rem;
+    font-size: 0.9rem;
+  }
+}

@@ -28,12 +28,6 @@
   flex: 1;
 }
 
-.goal-icon {
-  font-size: 1.5rem;
-  line-height: 1;
-  flex-shrink: 0;
-}
-
 .goal-info {
   flex: 1;
   min-width: 0;

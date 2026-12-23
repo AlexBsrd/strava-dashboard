@@ -28,6 +28,8 @@ Chart.register(
   Legend,
   zoomPlugin
 );
+// Gris lisible sur fond clair comme sur fond sombre
+Chart.defaults.color = '#7d8087';
 
 interface ScatterPoint {
   x: number;
@@ -45,6 +47,9 @@ interface ScatterPoint {
 })
 export class PaceScatterComponent implements OnChanges {
   @Input() activities: Activity[] = [];
+
+  /** Sport imposé par la page ; sans lui, la carte affiche son propre choix */
+  @Input() sport?: string;
 
   selectedActivityType = 'Run';
   // ponytail: Chart<any> — les configs mixtes line/scatter ne passent pas le générique strict de chart.js
@@ -69,7 +74,10 @@ export class PaceScatterComponent implements OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges) {
-    if (changes['activities'] && this.activities) {
+    if (this.sport) {
+      this.selectedActivityType = this.sport;
+    }
+    if ((changes['activities'] || changes['sport']) && this.activities) {
       this.updateChart();
     }
   }
@@ -199,8 +207,8 @@ export class PaceScatterComponent implements OnChanges {
           {
             label: this.selectedActivityType,
             data: scatterData,
-            backgroundColor: 'rgba(33, 150, 243, 0.6)',
-            borderColor: 'rgba(33, 150, 243, 1)',
+            backgroundColor: 'rgba(252, 82, 0, 0.7)',
+            borderColor: '#fc5200',
             borderWidth: 1,
             pointRadius: 4,
             pointHoverRadius: 6,
@@ -209,7 +217,7 @@ export class PaceScatterComponent implements OnChanges {
             label: t('chart.trend'),
             data: trendLineData,
             type: 'line',
-            borderColor: 'rgba(255, 99, 132, 0.8)',
+            borderColor: '#8b8f97',
             borderWidth: 2,
             pointRadius: 0,
             fill: false

@@ -1,0 +1,19 @@
+@if (volume.best >= 0) {
+  <section>
+    <h2>{{ title }}</h2>
+    <ol class="bars" [class.dense]="dense">
+      @for (bucket of volume.buckets; track bucket.start.getTime(); let i = $index) {
+        <li [class.best]="i === volume.best" [title]="fullLabel(bucket)">
+          <span class="visually-hidden">{{ fullLabel(bucket) }}</span>
+          <span class="track" aria-hidden="true">
+            @if (bucket.value > 0) {
+              <span class="value">{{ value(bucket) }}</span>
+              <span class="bar" [style.height.%]="height(bucket)"></span>
+            }
+          </span>
+          <span class="label" aria-hidden="true">{{ shortLabel(bucket) }}</span>
+        </li>
+      }
+    </ol>
+  </section>
+}

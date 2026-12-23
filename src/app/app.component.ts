@@ -12,7 +12,6 @@ import { ActivityCacheService } from './services/activity-cache.service';
 import { PeriodStateService } from './services/period-state.service';
 import { Activity } from './models/activity';
 import { PeriodType } from './types/period';
-import { IconComponent } from './components/icon/icon.component';
 
 const STORAGE_KEY = 'strava_language';
 const SUPPORTED_LANGS = ['fr', 'en'];
@@ -27,8 +26,7 @@ const DEFAULT_LANG = 'fr';
     RouterLink,
     RouterLinkActive,
     SportSidebarComponent,
-    TranslateModule,
-    IconComponent
+    TranslateModule
   ],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
@@ -41,7 +39,7 @@ export class AppComponent implements OnInit, OnDestroy {
   currentRoute = '/';
   isHeaderVisible = true;
   currentLang = 'fr';
-  private currentPeriod: PeriodType = 'week';
+  private currentPeriod: PeriodType = 'current_year';
 
   private destroy$ = new Subject<void>();
   private lastScrollY = 0;

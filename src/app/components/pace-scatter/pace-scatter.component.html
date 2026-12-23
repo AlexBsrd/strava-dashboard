@@ -4,6 +4,7 @@
       <h2 class="card-title">{{ 'chart.pace_vs_distance' | translate }}</h2>
       <div class="controls">
         <select
+          *ngIf="!sport"
           class="select"
           [(ngModel)]="selectedActivityType"
           (ngModelChange)="onActivityTypeChange($event)">
