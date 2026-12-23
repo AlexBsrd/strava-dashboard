@@ -259,6 +259,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return this.activityCache.getLastUpdate();
   }
 
+  /** Jour de la dernière synchro, ex. « 23 déc. » */
+  get lastSyncDay(): string {
+    const locale = this.translateService.currentLang === 'en' ? 'en-US' : 'fr-FR';
+    return this.lastSync?.toLocaleDateString(locale, { day: 'numeric', month: 'short' }) ?? '';
+  }
+
   protected loadData() {
     this.isLoading = true;
     this.error = null;

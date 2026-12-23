@@ -57,7 +57,7 @@
 
       <div class="sync-bar">
         <span *ngIf="lastSync" class="sync-time">
-          {{ 'dashboard.sync.last' | translate:{ time: (lastSync | date:'HH:mm') } }}
+          {{ 'dashboard.sync.last' | translate:{ date: lastSyncDay, time: (lastSync | date:'HH:mm') } }}
         </span>
         <button class="sync-button" (click)="refreshActivities()" [disabled]="isSyncing">
           <span class="sync-icon" [class.spinning]="isSyncing" aria-hidden="true">⟳</span>

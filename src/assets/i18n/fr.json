@@ -36,7 +36,7 @@
       "activities": "Chargement des activités..."
     },
     "sync": {
-      "last": "Mis à jour à {{time}}",
+      "last": "Mis à jour le {{date}} à {{time}}",
       "refresh": "Rafraîchir",
       "syncing": "Synchronisation..."
     },
