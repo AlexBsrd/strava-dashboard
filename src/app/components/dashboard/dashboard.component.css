@@ -116,6 +116,7 @@
 
   .toolbar {
     flex-direction: column;
+    flex-wrap: nowrap;
   }
 }
 

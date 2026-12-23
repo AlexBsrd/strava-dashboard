@@ -1,8 +1,8 @@
 /* profile.component.css */
 .profile-container {
-  max-width: 95%;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 2rem;
+  padding: 0.75rem 1.5rem 1.5rem;
 }
 
 .profile-content {
@@ -89,18 +89,12 @@
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   border: 1px solid var(--glass-border);
-  border-radius: var(--radius-md);
+  border-radius: 18px;
   padding: 1.5rem;
   box-shadow: var(--glass-shadow), var(--glass-inset);
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-  transition: transform 0.2s, box-shadow 0.2s;
-}
-
-.stats-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 
 .stats-header {
@@ -125,24 +119,17 @@
   height: 24px;
 }
 
-.stats-icon.running {
-  background-color: #FFE0B2;
-  color: #EF6C00;
-}
-
-.stats-icon.cycling {
-  background-color: #B3E5FC;
-  color: #0277BD;
-}
-
+/* Mêmes couleurs que les icônes des onglets de sport */
+.stats-icon.running,
 .stats-icon.trophy {
-  background-color: #FFE0B2;
-  color: #EF6C00;
+  background: var(--bg-secondary);
+  color: var(--primary-500);
 }
 
+.stats-icon.cycling,
 .stats-icon.trophy-ride {
-  background-color: #B3E5FC;
-  color: #0277BD;
+  background: var(--bg-secondary);
+  color: #3b82f6;
 }
 
 .stats-header h3 {
@@ -164,8 +151,8 @@
 }
 
 .metric-value {
-  font-size: 1.25rem;
-  font-weight: 600;
+  font: 700 1.9rem/1.1 var(--font-display);
+  font-variant-numeric: tabular-nums;
   color: var(--text-primary);
 }
 
@@ -189,14 +176,13 @@
 
 .record-title {
   font-size: 0.9rem;
-  color: var(--gray-600);
-  text-transform: uppercase;
+  color: var(--text-secondary);
 }
 
 .record-value {
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: var(--gray-800);
+  font: 700 1.9rem/1.1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
 }
 
 .record-details {
@@ -223,7 +209,7 @@
 /* Media queries */
 @media (max-width: 768px) {
   .profile-container {
-    padding: 1rem;
+    padding: 0.25rem 0.25rem 1rem;
   }
 
   .profile-card {
@@ -251,12 +237,6 @@
 
   .stats-body {
     grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 480px) {
-  .stats-body {
-    grid-template-columns: 1fr;
   }
 }
 

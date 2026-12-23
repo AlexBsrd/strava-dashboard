@@ -64,6 +64,12 @@ h1 {
   gap: 1.75rem;
 }
 
+/* Les jours hors de l'écran ne sont pas dessinés ; hauteur estimée d'après le nombre de sorties */
+section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto calc(2.2rem + var(--rows) * 81px);
+}
+
 h2 {
   margin: 0 0 0.6rem;
   font-size: 1.05rem;
@@ -160,6 +166,10 @@ dd small {
 }
 
 @media (max-width: 900px) {
+  section {
+    contain-intrinsic-size: auto calc(2.2rem + var(--rows) * 133px);
+  }
+
   li {
     grid-template-columns: 1.6rem minmax(0, 1fr);
   }

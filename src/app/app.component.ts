@@ -1,5 +1,5 @@
 // src/app/app.component.ts
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, NgZone, OnInit, OnDestroy, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet, Router, NavigationEnd } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { Subject } from 'rxjs';
@@ -9,6 +9,7 @@ import { ThemeService } from './services/theme.service';
 import { SportSidebarComponent } from './components/sport-sidebar/sport-sidebar.component';
 import { SportConfigService } from './services/sport-config.service';
 import { ActivityCacheService } from './services/activity-cache.service';
+import { SportViewService } from './services/sport-view.service';
 import { PeriodStateService } from './services/period-state.service';
 import { Activity } from './models/activity';
 import { PeriodType } from './types/period';
@@ -33,7 +34,7 @@ const DEFAULT_LANG = 'fr';
 })
 export class AppComponent implements OnInit, OnDestroy {
   isDarkTheme = false;
-  sportConfigOpen = false;
+  readonly settingsOpen = inject(SportViewService).settingsOpen;
   activities: Activity[] = [];
   filteredActivities: Activity[] = [];
   currentRoute = '/';
@@ -44,6 +45,7 @@ export class AppComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
   private lastScrollY = 0;
   private scrollThreshold = 10; // Pixels avant de déclencher le masquage
+  private zone = inject(NgZone);
 
   constructor(
     private themeService: ThemeService,
@@ -93,7 +95,7 @@ export class AppComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$)
     ).subscribe((event: any) => {
       this.currentRoute = event.urlAfterRedirects || event.url;
-      this.sportConfigOpen = false;
+      this.settingsOpen.set(false);
       this.updateFilteredActivities();
     });
 
@@ -109,9 +111,7 @@ export class AppComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
 
     // Retirer le listener de scroll
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('scroll', this.handleScroll.bind(this));
-    }
+    window.removeEventListener('scroll', this.handleScroll);
   }
 
   toggleTheme() {
@@ -147,14 +147,6 @@ export class AppComponent implements OnInit, OnDestroy {
     return !['/login', '/callback', '/recap'].some(prefix => route.startsWith(prefix));
   }
 
-  toggleSportConfig() {
-    this.sportConfigOpen = !this.sportConfigOpen;
-  }
-
-  closeSportConfig() {
-    this.sportConfigOpen = false;
-  }
-
   private updateFilteredActivities() {
     // Sur les pages Dashboard et Activities, filtrer par période
     // Sur les autres pages, afficher toutes les activités
@@ -165,39 +157,31 @@ export class AppComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Hors de la zone Angular : sinon chaque image du défilement revérifie toute la page */
   private setupScrollListener() {
-    // Détecter le scroll uniquement sur mobile
-    if (typeof window !== 'undefined') {
-      window.addEventListener('scroll', this.handleScroll.bind(this), { passive: true });
+    this.zone.runOutsideAngular(() => window.addEventListener('scroll', this.handleScroll, { passive: true }));
+  }
+
+  private setHeaderVisible(visible: boolean) {
+    if (visible !== this.isHeaderVisible) {
+      this.zone.run(() => this.isHeaderVisible = visible);
     }
   }
 
-  private handleScroll() {
-    // Ne masquer le header que sur mobile (< 768px)
-    if (window.innerWidth >= 768) {
-      this.isHeaderVisible = true;
-      return;
-    }
-
+  private handleScroll = () => {
     const currentScrollY = window.scrollY;
 
-    // Ne pas masquer si on est tout en haut
-    if (currentScrollY < 50) {
-      this.isHeaderVisible = true;
+    // Toujours visible sur ordinateur, et tout en haut de la page
+    if (window.innerWidth >= 768 || currentScrollY < 50) {
+      this.setHeaderVisible(true);
       this.lastScrollY = currentScrollY;
       return;
     }
 
-    // Vérifier si on scroll vers le bas ou vers le haut
+    // Masqué en descendant, affiché en remontant
     if (Math.abs(currentScrollY - this.lastScrollY) > this.scrollThreshold) {
-      if (currentScrollY > this.lastScrollY) {
-        // Scroll vers le bas - masquer le header
-        this.isHeaderVisible = false;
-      } else {
-        // Scroll vers le haut - afficher le header
-        this.isHeaderVisible = true;
-      }
+      this.setHeaderVisible(currentScrollY < this.lastScrollY);
       this.lastScrollY = currentScrollY;
     }
-  }
+  };
 }

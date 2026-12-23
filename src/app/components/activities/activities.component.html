@@ -1,11 +1,9 @@
 <div class="activities-container">
-  <app-spinner *ngIf="isLoading"></app-spinner>
-
-  <div *ngIf="error" class="error-message">
-    {{ error }}
-  </div>
-
-  <div *ngIf="!isLoading && !error">
+  @if (isLoading) {
+    <app-spinner></app-spinner>
+  } @else if (error) {
+    <div class="error-message">{{ error }}</div>
+  } @else {
     <header class="activities-header">
       <div class="title-row">
         <h1>{{ 'activities.title' | translate }}</h1>
@@ -25,72 +23,50 @@
           (ngModelChange)="applyFilters()"
           [attr.aria-label]="'activities.filters.sport' | translate">
           <option value="">{{ 'activities.filters.all_sports' | translate }}</option>
-          <option *ngFor="let sport of availableSports" [value]="sport">{{ sportKey(sport) | translate }}</option>
+          @for (sport of availableSports; track sport) {
+            <option [value]="sport">{{ sportKey(sport) | translate }}</option>
+          }
         </select>
       </div>
     </header>
 
-    <p *ngIf="!hasResults" class="no-results">
-      {{ (activities.length ? 'activities.filters.no_results' : 'activities.no_activities') | translate }}
-    </p>
-
     <div class="timeline">
-      <section *ngFor="let day of groupedActivities | keyvalue: reverseOrder" class="day-group">
-        <h2>{{ formatDayHeader(day.key) }}</h2>
+      @for (day of days; track day.key) {
+        <section [style.--rows]="day.rows.length">
+          <h2>{{ day.label }}</h2>
+          <ul>
+            @for (row of day.rows; track row.id) {
+              <li>
+                <app-icon class="sport" [name]="row.icon"></app-icon>
 
-        <ul>
-          <li *ngFor="let activity of day.value">
-            <app-icon class="sport" [name]="icon(activity)"></app-icon>
+                <div class="activity-title">
+                  <h3>{{ row.name }}</h3>
+                  <p>
+                    {{ row.labelKey | translate }}, {{ row.time }}
+                    <a class="strava-link"
+                       [href]="'https://www.strava.com/activities/' + row.id"
+                       target="_blank"
+                       rel="noopener">{{ 'activities.view_on_strava' | translate }}</a>
+                  </p>
+                </div>
 
-            <div class="activity-title">
-              <h3>{{ activity.name }}</h3>
-              <p>
-                {{ sportLabelKey(activity) | translate }}, {{ formatTime(activity.start_date) }}
-                <a class="strava-link"
-                   [href]="'https://www.strava.com/activities/' + activity.id"
-                   target="_blank"
-                   rel="noopener">{{ 'activities.view_on_strava' | translate }}</a>
-              </p>
-            </div>
-
-            <dl>
-              <ng-container *ngIf="activity.distance > 0; else sessionOnly">
-                <div>
-                  <dt>{{ 'activities.table.distance' | translate }}</dt>
-                  <dd>{{ activity.distance | number:'1.1-1' }}<small>km</small></dd>
-                </div>
-                <div>
-                  <dt>{{ 'activities.table.duration' | translate }}</dt>
-                  <dd [title]="'metrics.labels.elapsedTotal' | translate:{ time: formatDuration(activity.elapsed_time) }">
-                    {{ formatDuration(activity.moving_time) }}
-                  </dd>
-                </div>
-                <div *ngIf="usesPace(activity); else speedStat">
-                  <dt>{{ 'activities.table.avg_pace' | translate }}</dt>
-                  <dd>{{ formatPace(activity.average_speed) }}<small>/km</small></dd>
-                </div>
-                <ng-template #speedStat>
-                  <div>
-                    <dt>{{ 'activities.table.avg_speed' | translate }}</dt>
-                    <dd>{{ activity.average_speed | number:'1.1-1' }}<small>km/h</small></dd>
-                  </div>
-                </ng-template>
-                <div>
-                  <dt>{{ 'activities.table.elevation' | translate }}</dt>
-                  <dd>{{ activity.total_elevation_gain | number:'1.0-0' }}<small>m</small></dd>
-                </div>
-              </ng-container>
-
-              <ng-template #sessionOnly>
-                <div>
-                  <dt>{{ 'activities.table.session_duration' | translate }}</dt>
-                  <dd>{{ formatDuration(activity.elapsed_time) }}</dd>
-                </div>
-              </ng-template>
-            </dl>
-          </li>
-        </ul>
-      </section>
+                <dl>
+                  @for (figure of row.figures; track figure.labelKey) {
+                    <div [title]="figure.labelKey === 'activities.table.duration' ? ('metrics.labels.elapsedTotal' | translate:{ time: row.elapsed }) : ''">
+                      <dt>{{ figure.labelKey | translate }}</dt>
+                      <dd>{{ figure.value }}@if (figure.unit) {<small>{{ figure.unit }}</small>}</dd>
+                    </div>
+                  }
+                </dl>
+              </li>
+            }
+          </ul>
+        </section>
+      } @empty {
+        <p class="no-results">
+          {{ (activities.length ? 'activities.filters.no_results' : 'activities.no_activities') | translate }}
+        </p>
+      }
     </div>
-  </div>
+  }
 </div>

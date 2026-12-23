@@ -1,5 +1,4 @@
-import {Component, OnInit, OnDestroy} from '@angular/core';
-import {CommonModule} from '@angular/common';
+import {ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, OnInit, OnDestroy} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {Subject} from 'rxjs';
 import {takeUntil} from 'rxjs/operators';
@@ -14,12 +13,33 @@ import {sportIcon} from "../../utils/share-image";
 import {PeriodType} from "../../types/period";
 import {getSportMetadata} from "../../types/sport-config";
 import {formatPace, usesPace} from "../../utils/pace";
+import {formatNumber, localeOf} from "../../utils/format";
+
+/** Une ligne prête à afficher : tout est calculé une fois au chargement, jamais pendant le défilement */
+interface ActivityRow {
+  id: number;
+  name: string;
+  searchName: string;
+  sport: string;
+  labelKey: string;
+  icon: string;
+  day: string;
+  time: string;
+  /** Durée totale, pauses comprises, au survol de la durée */
+  elapsed: string;
+  figures: { labelKey: string; value: string; unit: string }[];
+}
+
+interface ActivityDay {
+  key: string;
+  label: string;
+  rows: ActivityRow[];
+}
 
 @Component({
   selector: 'app-activities',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     TranslateModule,
     SpinnerComponent,
@@ -27,19 +47,21 @@ import {formatPace, usesPace} from "../../utils/pace";
     PeriodSelectorComponent
   ],
   templateUrl: './activities.component.html',
-  styleUrls: ['./activities.component.css']
+  styleUrls: ['./activities.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ActivitiesComponent implements OnInit, OnDestroy {
   activities: Activity[] = [];
-  groupedActivities: { [key: string]: Activity[] } = {};
+  days: ActivityDay[] = [];
   isLoading = false;
   error: string | null = null;
   selectedPeriod: PeriodType = 'current_year';
   searchTerm = '';
   sportFilter = '';
   availableSports: string[] = [];
-  readonly formatPace = formatPace;
 
+  private rows: ActivityRow[] = [];
+  private changeDetector = inject(ChangeDetectorRef);
   private destroy$ = new Subject<void>();
 
   constructor(
@@ -57,6 +79,11 @@ export class ActivitiesComponent implements OnInit, OnDestroy {
         this.selectedPeriod = period;
         this.loadActivities();
       });
+
+    // Dates et nombres dépendent de la langue
+    this.translateService.onLangChange
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => this.showActivities(this.activities));
   }
 
   ngOnDestroy() {
@@ -64,111 +91,101 @@ export class ActivitiesComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  /** Clé de traduction du sport précis (Trail, VTT…) ; un type inconnu s'affiche tel quel */
-  sportLabelKey(activity: Activity): string {
-    return this.sportKey(activity.sport_type || activity.type);
-  }
-
   sportKey(sportType: string): string {
     return getSportMetadata(sportType).labelKey;
-  }
-
-  icon(activity: Activity): string {
-    return sportIcon(getSportMetadata(activity.sport_type || activity.type).icon);
-  }
-
-  usesPace(activity: Activity): boolean {
-    return usesPace(activity.sport_type || activity.type);
   }
 
   /** Filtre la période chargée par nom (sans tenir compte des accents ni de la casse) et par sport */
   applyFilters(): void {
     const term = normalize(this.searchTerm.trim());
-    const filtered = this.activities.filter(activity =>
-      (!this.sportFilter || (activity.sport_type || activity.type) === this.sportFilter) &&
-      (!term || normalize(activity.name).includes(term))
-    );
-    this.groupActivitiesByDay(filtered);
-  }
-
-  get hasResults(): boolean {
-    return Object.keys(this.groupedActivities).length > 0;
-  }
-
-  formatDuration(seconds: number): string {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    if (hours > 0) {
-      return `${hours}h ${minutes}min`;
+    const dayFormat = new Intl.DateTimeFormat(this.locale, {weekday: 'long', day: 'numeric', month: 'long'});
+    const days: ActivityDay[] = [];
+    for (const row of this.rows) {
+      if (this.sportFilter && row.sport !== this.sportFilter || term && !row.searchName.includes(term)) continue;
+      if (days.at(-1)?.key !== row.day) {
+        days.push({key: row.day, label: dayFormat.format(new Date(`${row.day}T00:00`)), rows: []});
+      }
+      days.at(-1)!.rows.push(row);
     }
-    return `${minutes}min`;
+    this.days = days;
   }
 
-  formatDayHeader(date: string): string {
-    const locale = this.translateService.currentLang === 'en' ? 'en-US' : 'fr-FR';
-    return new Date(`${date}T00:00`).toLocaleDateString(locale, {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long'
-    });
-  }
-
-  formatTime(date: Date | string): string {
-    const locale = this.translateService.currentLang === 'en' ? 'en-US' : 'fr-FR';
-    return new Date(date).toLocaleTimeString(locale, {
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  }
-
-  reverseOrder = (a: any, b: any) => {
-    return a.key > b.key ? -1 : 1;
+  private get locale(): string {
+    return localeOf(this.translateService.currentLang);
   }
 
   private loadActivities() {
+    this.changeDetector.markForCheck();
     this.isLoading = true;
     this.error = null;
 
     this.stravaService.getActivities(this.selectedPeriod).subscribe({
       next: (activities) => {
-        this.activities = activities;
-        this.availableSports = [...new Set(activities.map(a => a.sport_type || a.type))].sort();
-        if (!this.availableSports.includes(this.sportFilter)) {
-          this.sportFilter = '';
-        }
-        this.applyFilters();
+        this.showActivities(activities);
         this.isLoading = false;
       },
       error: (error) => {
         console.error('Error loading activities:', error);
         this.isLoading = false;
         this.error = this.translateService.instant('errors.loading_error.title');
+        this.changeDetector.markForCheck();
       }
     });
   }
 
-  private groupActivitiesByDay(activities: Activity[]) {
-    this.groupedActivities = activities.reduce((groups: { [key: string]: Activity[] }, activity) => {
-      // Jour en heure locale, AAAA-MM-JJ (toISOString passerait en UTC et décalerait les sorties nocturnes)
-      const day = new Date(activity.start_date).toLocaleDateString('sv-SE');
+  private showActivities(activities: Activity[]) {
+    this.activities = activities;
+    this.availableSports = [...new Set(activities.map(a => a.sport_type || a.type))].sort();
+    if (!this.availableSports.includes(this.sportFilter)) {
+      this.sportFilter = '';
+    }
 
-      if (!groups[day]) {
-        groups[day] = [];
-      }
-
-      groups[day].push({
-        ...activity,
-        start_date: new Date(activity.start_date)
-      });
-
-      // Trier les activités de chaque jour par heure
-      groups[day].sort((a, b) =>
-        new Date(b.start_date).getTime() - new Date(a.start_date).getTime()
-      );
-
-      return groups;
-    }, {});
+    // Un seul formateur pour toutes les lignes : en créer un par date coûte cher
+    const time = new Intl.DateTimeFormat(this.locale, {hour: '2-digit', minute: '2-digit'});
+    this.rows = activities
+      .map(activity => ({activity, start: new Date(activity.start_date)}))
+      .sort((a, b) => b.start.getTime() - a.start.getTime())
+      .map(({activity, start}) => this.toRow(activity, start, time));
+    this.applyFilters();
+    this.changeDetector.markForCheck();
   }
+
+  private toRow(activity: Activity, start: Date, time: Intl.DateTimeFormat): ActivityRow {
+    const sport = activity.sport_type || activity.type;
+    const metadata = getSportMetadata(sport);
+    const figure = (key: string, value: string, unit = '') =>
+      ({labelKey: `activities.table.${key}`, value, unit});
+    const number = (value: number, digits: number) =>
+      formatNumber(value, this.translateService.currentLang, digits);
+
+    return {
+      id: activity.id,
+      name: activity.name,
+      searchName: normalize(activity.name),
+      sport,
+      labelKey: metadata.labelKey,
+      icon: sportIcon(metadata.icon),
+      // Jour en heure locale (toISOString passerait en UTC et décalerait les sorties nocturnes)
+      day: [start.getFullYear(), start.getMonth() + 1, start.getDate()]
+        .map(part => String(part).padStart(2, '0')).join('-'),
+      time: time.format(start),
+      elapsed: formatDuration(activity.elapsed_time),
+      figures: activity.distance > 0 ? [
+        figure('distance', number(activity.distance, 1), 'km'),
+        figure('duration', formatDuration(activity.moving_time)),
+        usesPace(sport)
+          ? figure('avg_pace', formatPace(activity.average_speed), '/km')
+          : figure('avg_speed', number(activity.average_speed, 1), 'km/h'),
+        figure('elevation', number(activity.total_elevation_gain, 0), 'm')
+      ] : [figure('session_duration', formatDuration(activity.elapsed_time))]
+    };
+  }
+}
+
+function formatDuration(seconds: number): string {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  return hours > 0 ? `${hours}h ${minutes}min` : `${minutes}min`;
 }
 
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();

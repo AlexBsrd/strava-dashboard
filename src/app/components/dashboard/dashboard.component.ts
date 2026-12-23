@@ -26,10 +26,8 @@ import {IconComponent} from "../icon/icon.component";
 import {HighlightsComponent} from "../highlights/highlights.component";
 import {PeriodSelectorComponent} from "../period-selector/period-selector.component";
 import {SportTabsComponent} from "../sport-tabs/sport-tabs.component";
+import {SportViewService} from "../../services/sport-view.service";
 import {SportOverviewComponent} from "../sport-overview/sport-overview.component";
-
-/** Dernier onglet de sport ouvert */
-const SPORT_KEY = 'dashboard_sport';
 
 /** Interface pour les données groupées par sport */
 interface GroupedStatsData {
@@ -97,7 +95,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
     private periodStateService: PeriodStateService,
     private goalService: GoalService,
     private displayPreferencesService: DisplayPreferencesService,
-    private translateService: TranslateService
+    private translateService: TranslateService,
+    private sportView: SportViewService
   ) {
     this.selectedPeriod = this.periodStateService.getDashboardPeriod();
   }
@@ -157,7 +156,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   /** Affiche un autre sport et s'en souvient pour la prochaine visite */
   selectSport(groupId: string): void {
     this.selected = this.groupedStatsData.find(data => data.group.id === groupId) ?? null;
-    localStorage.setItem(SPORT_KEY, groupId);
+    this.sportView.selectedSport = groupId;
   }
 
   /** Famille de sport attendue par les graphiques détaillés, null s'ils n'ont rien à montrer pour ce sport */
@@ -330,7 +329,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       this.sportConfigService.filterActivitiesByGroup(allActivities, group).length > 0);
     this.sportGroups = practised.map(data => data.group);
 
-    const wanted = this.selected?.group.id ?? localStorage.getItem(SPORT_KEY);
+    const wanted = this.selected?.group.id ?? this.sportView.selectedSport;
     this.selected = practised.find(data => data.group.id === wanted)
       ?? practised.find(data => data.activities.length > 0)
       ?? practised[0] ?? null;

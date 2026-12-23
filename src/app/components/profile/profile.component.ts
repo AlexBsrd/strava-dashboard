@@ -12,6 +12,7 @@ import {SportIconComponent} from "../sport-icon/sport-icon.component";
 import {ActivityHeatmapComponent} from "../activity-heatmap/activity-heatmap.component";
 import {ActivityCacheService} from "../../services/activity-cache.service";
 import {Activity} from "../../models/activity";
+import {formatHours, formatNumber} from "../../utils/format";
 
 export const fadeIn = trigger('fadeIn', [
   transition(':enter', [
@@ -76,17 +77,13 @@ export class ProfileComponent implements OnInit, OnDestroy {
   }
 
   formatDistance(km: number): string {
-    return km.toFixed(1) + ' km';
+    return `${formatNumber(km, this.translateService.currentLang)} km`;
   }
 
-  formatDuration(seconds: number): string {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    return `${hours}h ${minutes}min`;
-  }
+  formatDuration = formatHours;
 
   formatElevation(meters: number): string {
-    return Math.round(meters) + ' m';
+    return `${formatNumber(meters, this.translateService.currentLang, 0)} m`;
   }
 
   formatDate(date: string): string {

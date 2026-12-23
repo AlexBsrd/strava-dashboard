@@ -117,7 +117,7 @@ See [Deployment](#deployment-1): a Docker build on the Raspberry Pi, nothing dep
 - Orchestrates data loading and error handling
 
 **SportSidebarComponent** ([sport-sidebar](src/app/components/sport-sidebar))
-- Settings drawer opened from the header button: displayed sports and groups, comparison options on `/compare`
+- Settings drawer (displayed sports and groups) opened from the button next to the sport tabs; `SportViewService` holds its open state and the selected sport
 
 **Chart Components**
 - ModernActivityChartComponent: Time-series activity visualization
@@ -132,14 +132,11 @@ See [Deployment](#deployment-1): a Docker build on the Raspberry Pi, nothing dep
 **ComparisonComponent** ([comparison](src/app/components/comparison))
 - Period comparison page allowing users to compare two time periods
 - Supports both preset suggestions and custom date ranges
-- Displays comparison for all three activity types (Run, Walk, Bike)
-- Shows comparative stats cards with deltas and percentage changes
-- Includes comparison charts with overlaid data for both periods
+- One sport at a time, with the same `SportTabsComponent` as the dashboard
 
 **Comparison Sub-components**
-- ComparisonStatsGridComponent: Grid of comparison cards for one activity type
-- ComparisonStatsCardComponent: Individual metric comparison with delta visualization
-- ComparisonChartComponent: Chart.js time-series comparison with metric selection
+- ComparisonOverviewComponent: both headline numbers, then each figure with its change
+- ComparisonChartComponent: both periods overlaid day by day from their first day ([utils/comparison-curve.ts](src/app/utils/comparison-curve.ts))
 
 **HighlightsComponent** ([highlights](src/app/components/highlights))
 - Top of the dashboard: current week vs last week at the same point, closest goal, records of the last 7 days (shown only once the full history is cached), yearly distance milestones and Everest/Earth equivalents
@@ -229,6 +226,10 @@ Main routes are behind `AuthGuard`. For layout and visual checks without logging
 
 For real data, log in to Strava manually in the browser instead.
 
+## Performance
+
+The scroll listener in AppComponent runs outside the Angular zone, and `/activities` precomputes its rows (OnPush, `content-visibility`). Keep date and number formatting out of template methods on long lists: it runs on every change detection.
+
 ## Common Patterns
 
 ### Adding a New Activity Type
@@ -257,17 +258,14 @@ The comparison feature ([/compare](src/app/components/comparison)) allows users 
 - Current month vs Previous month
 - Last 30 days vs Previous 30 days
 - Current year vs Previous year
-- Same month this year vs last year
 
 **Custom Comparisons** - User can select any custom date range for both periods
 
 **Comparison Data Displayed**:
-- All metrics shown with Period 1 → Period 2 format
-- Absolute delta (e.g., +5.6 km)
+- Recent period first, with the older value next to the change
 - Percentage change (e.g., +11.2%)
-- Trend indicators: ↑ (up), ↓ (down), → (stable)
-- Color coding: Green for improvements, Red for declines, Gray for stable
-- Time-series charts with both periods overlaid
+- Color coding: Green for increases, Red for decreases
+- Cumulative chart with both periods overlaid
 
 **How it Works**:
 1. ComparisonService generates preset suggestions based on current date
@@ -276,7 +274,8 @@ The comparison feature ([/compare](src/app/components/comparison)) allows users 
 4. Activities filtered by date range for each period
 5. Stats calculated for each period using StatsService
 6. ComparisonService calculates deltas between the two Stats objects
-7. Results displayed in comparison cards and charts
+7. Results displayed for the selected sport
+
 **Adding New Comparison Presets**:
 1. Edit ComparisonService.getComparisonPresets()
 2. Add new preset with period1 and period2 ComparisonPeriod objects

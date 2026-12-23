@@ -11,21 +11,25 @@
   gap: 2rem 4rem;
 }
 
-h1 {
-  flex: 1 1 420px;
-  margin: 0;
-  font-weight: 400;
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  /* le titre reste collé au grand chiffre */
+  margin-bottom: -1.75rem;
 }
 
-.hero-label {
-  display: block;
+h1 {
+  margin: 0;
   font-size: 1.2rem;
+  font-weight: 400;
   color: var(--text-secondary);
 }
 
 .hero-value {
-  display: block;
-  margin-top: 0.75rem;
+  flex: 1 1 420px;
+  margin: 0;
   font: 700 clamp(6.5rem, 15vw, 13rem)/0.86 var(--font-display);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
@@ -208,8 +212,32 @@ li a:hover .name {
   color: var(--text-secondary);
 }
 
-.all,
 .share {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 12px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: 600 0.95rem 'Inter', sans-serif;
+  cursor: pointer;
+}
+
+.share app-icon {
+  color: var(--primary-500);
+}
+
+.share:hover {
+  background: var(--gray-200);
+}
+
+.all {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
@@ -225,8 +253,7 @@ li a:hover .name {
   cursor: pointer;
 }
 
-.all:hover,
-.share:hover {
+.all:hover {
   text-decoration: underline;
 }
 
@@ -245,13 +272,25 @@ li a:hover .name {
     gap: 1.5rem;
   }
 
-  h1,
+  .hero-value,
   .hero-side {
     flex-basis: 100%;
   }
 
-  .hero-label {
+  header {
+    margin-bottom: -1rem;
+  }
+
+  h1 {
     font-size: 1.05rem;
+  }
+
+  .share {
+    padding: 0;
+  }
+
+  .share span {
+    display: none;
   }
 
   .figures {

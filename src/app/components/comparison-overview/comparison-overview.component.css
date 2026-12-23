@@ -1,0 +1,150 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+}
+
+.sides {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1.5rem 5rem;
+}
+
+/* Pastille de la même couleur que la courbe de la période */
+h2 {
+  position: relative;
+  margin: 0;
+  padding-left: 1.35rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+h2::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.42em;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--series-before);
+}
+
+.current h2::before {
+  background: var(--primary-500);
+}
+
+h2 small {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.value {
+  margin: 0.9rem 0 0;
+  font: 700 clamp(3.6rem, 8vw, 7rem)/0.86 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.current .value {
+  font-size: clamp(5.5rem, 13vw, 11rem);
+  color: var(--text-primary);
+}
+
+.value small {
+  margin-left: 0.5rem;
+  font-size: clamp(1.4rem, 2.6vw, 2.2rem);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.current .value small {
+  color: var(--primary-700);
+}
+
+.headline {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.headline strong {
+  display: block;
+  margin: 0;
+  font: 700 clamp(2.2rem, 4vw, 3.4rem)/1 var(--font-display);
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.75rem 1.25rem;
+  margin: 0;
+  padding: 1.5rem;
+  border-radius: 18px;
+  background: var(--bg-primary);
+}
+
+dt {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+dd {
+  margin: 0;
+}
+
+.after {
+  display: block;
+  font: 700 2.5rem/1.2 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.after small {
+  margin-left: 0.35rem;
+  font: 400 0.95rem 'Inter', sans-serif;
+  color: var(--text-secondary);
+}
+
+.before {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+}
+
+strong {
+  margin-right: 0.35rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+strong.up {
+  color: var(--accent-600);
+}
+
+strong.down {
+  color: var(--decline);
+}
+
+@media (max-width: 768px) {
+  :host {
+    gap: 1.75rem;
+  }
+
+  .sides {
+    gap: 1.5rem 2rem;
+  }
+
+  .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 1rem;
+    padding: 1.1rem 1rem;
+  }
+
+  .after {
+    font-size: 1.9rem;
+  }
+}

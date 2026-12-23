@@ -158,46 +158,27 @@
       "message": "There are no activities for the selected periods."
     },
     "instructions": {
-      "title": "Compare your performance",
-      "subtitle": "Follow these steps to analyze your progress:",
-      "step1_title": "Open the settings menu",
-      "step1_desktop": "The settings menu is already open on the left",
-      "step1_mobile": "Click on the gear icon to access settings",
-      "step2_title": "Choose two periods",
-      "step2_description": "Select a preset or custom dates",
-      "step3_title": "Start the comparison",
-      "step3_description": "Click the \"Compare\" button"
+      "title": "Compare two periods"
     },
     "period_selector": {
-      "title": "Compare periods",
-      "suggestions": "Suggestions",
-      "custom": "Custom",
       "period_1": "Period 1",
       "period_2": "Period 2",
       "start_date": "Start date",
       "end_date": "End date",
-      "customize": "Customize",
       "button": "Compare periods"
-    },
-    "presets": {
-      "current_week_vs_previous": "Current week vs Previous week",
-      "current_month_vs_previous": "Current month vs Previous month",
-      "last_30_vs_previous_30": "Last 30 days vs Previous 30 days",
-      "current_year_vs_previous": "This year vs Last year"
-    },
-    "period_labels": {
-      "previous_week": "Previous week",
-      "current_week": "Current week",
-      "previous_month": "Previous month",
-      "current_month": "Current month",
-      "last_30_days": "Last 30 days",
-      "previous_30_days": "Previous 30 days",
-      "year": "Year {{year}}"
     },
     "picker": {
       "subtitle": "Pick a comparison to get started"
     },
-    "change": "Change"
+    "change": "Change periods",
+    "day_by_day": "Day by day",
+    "versus": "vs {{value}}",
+    "custom": {
+      "title": "Custom dates",
+      "subtitle": "any two periods"
+    },
+    "of_distance": "distance",
+    "of_time": "time"
   },
   "activities": {
     "title": "My Activities",
@@ -396,18 +377,6 @@
       "selectYear": "Select a year",
       "year": "Year {{year}}"
     },
-    "comparison": {
-      "title": "Configuration",
-      "quickSuggestions": "Quick suggestions",
-      "custom": "Custom",
-      "selectedPeriods": "Selected periods",
-      "period1": "Period 1",
-      "period2": "Period 2",
-      "customPeriod1": "Custom period 1",
-      "customPeriod2": "Custom period 2",
-      "comparePeriods": "Compare periods",
-      "selectPeriod": "Select a period"
-    },
     "display": {
       "title": "Display",
       "showGoals": "Show goals"
@@ -448,11 +417,10 @@
     }
   },
   "comparison_presets": {
-    "current_week_vs_previous": "Current week vs Previous week",
-    "current_month_vs_previous": "Current month vs Previous month",
-    "last_30_vs_previous_30": "Last 30 days vs Previous 30 days",
-    "current_year_vs_previous": "This year vs Previous year",
-    "month_year_vs_previous": "{{month}} {{year}} vs {{month}} {{prevYear}}"
+    "current_week_vs_previous": "vs the previous week",
+    "current_month_vs_previous": "vs the previous month",
+    "last_30_vs_previous_30": "vs the 30 days before",
+    "current_year_vs_previous": "vs the same period last year"
   },
   "comparison_labels": {
     "previous_week": "Previous week",
@@ -462,18 +430,6 @@
     "last_30_days": "Last 30 days",
     "previous_30_days": "Previous 30 days",
     "year": "Year {{year}}"
-  },
-  "comparison_chart": {
-    "title": "Evolution",
-    "distance_cumulated": "Cumulative distance",
-    "speed_weighted": "Distance-weighted average speed",
-    "elevation_cumulated": "Cumulative elevation",
-    "reset_zoom": "Reset zoom",
-    "hint_desktop": "Hold Ctrl + Scroll to zoom, click and drag to navigate",
-    "hint_mobile": "Pinch to zoom, drag to navigate",
-    "info_distance": "Cumulative distance displayed",
-    "info_speed": "Weighted average speed displayed",
-    "info_elevation": "Cumulative elevation displayed"
   },
   "highlights": {
     "week": {

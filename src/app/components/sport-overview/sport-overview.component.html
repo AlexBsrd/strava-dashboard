@@ -1,8 +1,14 @@
+<header>
+  <h1>{{ verbKey | translate }} {{ periodLabel }}</h1>
+  @if (activities.length) {
+    <button type="button" class="share" [attr.aria-label]="'overview.share' | translate" (click)="shareOpen = true">
+      <app-icon name="share-2"></app-icon><span>{{ 'overview.share' | translate }}</span>
+    </button>
+  }
+</header>
+
 <div class="hero">
-  <h1>
-    <span class="hero-label">{{ verbKey | translate }} {{ periodLabel }}</span>
-    <span class="hero-value" [class.long]="heroValue.length > 6">{{ heroValue }}@if (hasDistance) {<small>km</small>}</span>
-  </h1>
+  <p class="hero-value" [class.long]="heroValue.length > 6">{{ heroValue }}@if (hasDistance) {<small>km</small>}</p>
 
   @if (activities.length) {
     <div class="hero-side">
@@ -63,9 +69,6 @@
             </li>
           }
         </ul>
-        <button type="button" class="share" (click)="shareOpen = true">
-          <app-icon name="share-2"></app-icon>{{ 'overview.share' | translate }}
-        </button>
       </section>
     }
   </div>

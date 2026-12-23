@@ -2,7 +2,7 @@
   <!-- Header -->
   <div class="sidebar-header">
     <h2 class="sidebar-title">
-      {{ (isComparePage() ? 'sidebar.titles.compare' : 'overview.sports_settings') | translate }}
+      {{ 'overview.sports_settings' | translate }}
     </h2>
     <button class="close-btn" (click)="closeMobile.emit()" [attr.aria-label]="'sidebar.close' | translate">
       <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -14,103 +14,6 @@
 
   <!-- Body -->
   <div class="sidebar-body">
-    <!-- ========== Sélection de comparaison (Compare) ========== -->
-    <section class="sidebar-section comparison-section" *ngIf="isComparePage()">
-      <div class="section-header">
-        <span class="section-title">{{ 'sidebar.comparison.title' | translate }}</span>
-      </div>
-
-      <!-- Presets -->
-      <div class="presets-group">
-        <label class="presets-label">{{ 'sidebar.comparison.quickSuggestions' | translate }}</label>
-        <div class="comparison-presets">
-          <button
-            *ngFor="let preset of comparisonPresets; let i = index"
-            class="preset-btn"
-            [class.active]="selectedPresetIndex === i"
-            (click)="selectComparisonPreset(i)"
-          >
-            {{ preset.labelKey | translate }}
-          </button>
-          <button
-            class="preset-btn custom"
-            [class.active]="selectedPresetIndex === null && (showCustomPeriod1 || showCustomPeriod2)"
-            (click)="enableCustomMode()"
-          >
-            📅 {{ 'sidebar.comparison.custom' | translate }}
-          </button>
-        </div>
-      </div>
-
-      <div class="periods-divider"></div>
-
-      <!-- Périodes sélectionnées -->
-      <div class="selected-periods">
-        <label class="periods-label">{{ 'sidebar.comparison.selectedPeriods' | translate }}</label>
-
-        <!-- Période 1 -->
-        <div class="comparison-period period-1">
-          <div class="period-header">
-            <span class="period-badge">{{ 'sidebar.comparison.period1' | translate }}</span>
-            <span class="period-icon">📊</span>
-          </div>
-          <div class="period-label">{{ formatPeriodLabel(comparePeriod1) }}</div>
-          <div *ngIf="showCustomPeriod1" class="custom-inputs">
-            <input
-              type="date"
-              [(ngModel)]="customPeriod1Start"
-              (change)="applyCustomPeriod1()"
-              class="date-input"
-            />
-            <input
-              type="date"
-              [(ngModel)]="customPeriod1End"
-              (change)="applyCustomPeriod1()"
-              class="date-input"
-            />
-          </div>
-        </div>
-
-        <div class="vs-badge">⚡ VS</div>
-
-        <!-- Période 2 -->
-        <div class="comparison-period period-2">
-          <div class="period-header">
-            <span class="period-badge">{{ 'sidebar.comparison.period2' | translate }}</span>
-            <span class="period-icon">📈</span>
-          </div>
-          <div class="period-label">{{ formatPeriodLabel(comparePeriod2) }}</div>
-          <div *ngIf="showCustomPeriod2" class="custom-inputs">
-            <input
-              type="date"
-              [(ngModel)]="customPeriod2Start"
-              (change)="applyCustomPeriod2()"
-              class="date-input"
-            />
-            <input
-              type="date"
-              [(ngModel)]="customPeriod2End"
-              (change)="applyCustomPeriod2()"
-              class="date-input"
-            />
-          </div>
-        </div>
-      </div>
-
-      <!-- Bouton Comparer -->
-      <button
-        class="compare-btn"
-        [disabled]="!canCompare()"
-        (click)="triggerCompare()"
-      >
-        <span class="btn-icon">🔍</span>
-        <span>{{ 'sidebar.comparison.comparePeriods' | translate }}</span>
-      </button>
-    </section>
-
-    <!-- Séparateur si on a une section de période -->
-    <div class="section-divider" *ngIf="isComparePage()"></div>
-
     <!-- ========== Options d'affichage (Dashboard uniquement) ========== -->
     <section class="sidebar-section display-options-section" *ngIf="isDashboardPage()">
       <div class="section-header">

@@ -10,3 +10,12 @@
     </button>
   }
 </div>
+<button
+  type="button"
+  class="settings"
+  [attr.aria-label]="'overview.sports_settings' | translate"
+  [title]="'overview.sports_settings' | translate"
+  [attr.aria-expanded]="settingsOpen()"
+  (click)="settingsOpen.set(true)">
+  <app-icon name="adjustments-horizontal"></app-icon>
+</button>

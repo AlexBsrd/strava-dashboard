@@ -1,8 +1,6 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
-import { Subject, takeUntil, filter } from 'rxjs';
+import { Subject, takeUntil } from 'rxjs';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ComparisonPeriod, ComparisonPreset, StatsComparison } from '../../types/comparison';
 import { ComparisonService } from '../../services/comparison.service';
@@ -10,11 +8,13 @@ import { StravaService } from '../../services/strava.service';
 import { AuthService } from '../../services/auth.service';
 import { StatsService } from '../../services/stats.service';
 import { Activity } from '../../models/activity';
-import { ComparisonStatsGridComponent } from '../comparison-stats-grid/comparison-stats-grid.component';
+import { ComparisonOverviewComponent } from '../comparison-overview/comparison-overview.component';
 import { ComparisonChartComponent } from '../comparison-chart/comparison-chart.component';
 import { SpinnerComponent } from '../spinner/spinner.component';
+import { IconComponent } from '../icon/icon.component';
+import { SportTabsComponent } from '../sport-tabs/sport-tabs.component';
 import { SportConfigService } from '../../services/sport-config.service';
-import { PeriodStateService } from '../../services/period-state.service';
+import { SportViewService } from '../../services/sport-view.service';
 import { SportGroup, getSportMetadata, getRecommendedMetrics } from '../../types/sport-config';
 
 /** Interface pour les comparaisons groupées par sport */
@@ -29,12 +29,13 @@ interface GroupComparisonData {
   selector: 'app-comparison',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     TranslateModule,
-    ComparisonStatsGridComponent,
+    ComparisonOverviewComponent,
     ComparisonChartComponent,
-    SpinnerComponent
+    SpinnerComponent,
+    IconComponent,
+    SportTabsComponent
   ],
   templateUrl: './comparison.component.html',
   styleUrls: ['./comparison.component.css']
@@ -56,10 +57,12 @@ export class ComparisonComponent implements OnInit, OnDestroy {
 
   // Comparaisons groupées dynamiques
   groupComparisons: GroupComparisonData[] = [];
+  /** Sports pratiqués pendant l'une des deux périodes, et celui qui est affiché */
+  sportGroups: SportGroup[] = [];
+  selected: GroupComparisonData | null = null;
 
   // Sélecteur inline (sur la page)
   presets: ComparisonPreset[] = [];
-  selectedPresetIndex: number | null = null;
   showCustom = false;
   customStart1 = '';
   customEnd1 = '';
@@ -71,9 +74,8 @@ export class ComparisonComponent implements OnInit, OnDestroy {
     private stravaService: StravaService,
     private authService: AuthService,
     private statsService: StatsService,
-    private router: Router,
     private sportConfigService: SportConfigService,
-    private periodStateService: PeriodStateService,
+    private sportView: SportViewService,
     private translateService: TranslateService
   ) {}
 
@@ -86,46 +88,15 @@ export class ComparisonComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {
         // Re-calculer les comparaisons quand la config change
-        if (this.hasCompared && this.activities1.length > 0) {
+        if (this.hasCompared) {
           this.filterAndCalculateComparisons();
         }
-      });
-
-    // S'abonner aux changements de périodes depuis la sidebar
-    this.periodStateService.comparePeriod1$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(period => {
-        this.period1 = period;
-      });
-
-    this.periodStateService.comparePeriod2$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(period => {
-        this.period2 = period;
-      });
-
-    // S'abonner au déclenchement de la comparaison
-    this.periodStateService.compareTriggered$
-      .pipe(
-        takeUntil(this.destroy$),
-        filter(triggered => triggered)
-      )
-      .subscribe(() => {
-        this.onCompare();
       });
   }
 
   ngOnDestroy() {
     this.destroy$.next();
     this.destroy$.complete();
-  }
-
-  onPeriod1Change(period: ComparisonPeriod) {
-    this.period1 = period;
-  }
-
-  onPeriod2Change(period: ComparisonPeriod) {
-    this.period2 = period;
   }
 
   onCompare() {
@@ -141,27 +112,22 @@ export class ComparisonComponent implements OnInit, OnDestroy {
   }
 
   /** Sélectionne un préréglage et lance directement la comparaison */
-  selectPreset(index: number) {
-    const preset = this.presets[index];
-    if (!preset) {
-      return;
-    }
-    this.selectedPresetIndex = index;
-    this.showCustom = false;
-    this.periodStateService.setComparePeriod1(preset.period1);
-    this.periodStateService.setComparePeriod2(preset.period2);
+  selectPreset(preset: ComparisonPreset) {
+    this.period1 = preset.period1;
+    this.period2 = preset.period2;
     this.onCompare();
   }
 
-  /** Affiche / masque le panneau de dates personnalisées */
-  toggleCustom() {
-    this.showCustom = !this.showCustom;
-    this.selectedPresetIndex = null;
+  /** Affiche un autre sport et s'en souvient pour la prochaine visite */
+  selectSport(groupId: string) {
+    this.selected = this.groupComparisons.find(data => data.group.id === groupId) ?? null;
+    this.sportView.selectedSport = groupId;
   }
 
   /** Vrai si les 4 dates personnalisées sont renseignées */
   canRunCustom(): boolean {
-    return !!(this.customStart1 && this.customEnd1 && this.customStart2 && this.customEnd2);
+    return !!(this.customStart1 && this.customEnd1 && this.customStart2 && this.customEnd2)
+      && this.customStart1 <= this.customEnd1 && this.customStart2 <= this.customEnd2;
   }
 
   /** Construit deux périodes personnalisées et lance la comparaison */
@@ -169,23 +135,15 @@ export class ComparisonComponent implements OnInit, OnDestroy {
     if (!this.canRunCustom()) {
       return;
     }
-    const toEndOfDay = (value: string): Date => {
-      const d = new Date(value);
-      d.setHours(23, 59, 59, 999);
-      return d;
-    };
-    this.periodStateService.setComparePeriod1({
+    const period = (start: string, end: string, labelKey: string): ComparisonPeriod => ({
       type: 'custom',
-      label: this.translateService.instant('comparison.period_selector.period_1'),
-      startDate: new Date(this.customStart1),
-      endDate: toEndOfDay(this.customEnd1)
+      label: this.translateService.instant(labelKey),
+      // Heure locale : une date seule serait lue en UTC
+      startDate: new Date(`${start}T00:00`),
+      endDate: new Date(`${end}T23:59:59.999`)
     });
-    this.periodStateService.setComparePeriod2({
-      type: 'custom',
-      label: this.translateService.instant('comparison.period_selector.period_2'),
-      startDate: new Date(this.customStart2),
-      endDate: toEndOfDay(this.customEnd2)
-    });
+    this.period1 = period(this.customStart1, this.customEnd1, 'comparison.period_selector.period_1');
+    this.period2 = period(this.customStart2, this.customEnd2, 'comparison.period_selector.period_2');
     this.onCompare();
   }
 
@@ -194,9 +152,8 @@ export class ComparisonComponent implements OnInit, OnDestroy {
     this.hasCompared = false;
   }
 
-  /** Libellé lisible d'une période (pour la barre récap) */
-  periodLabel(period: ComparisonPeriod | null): string {
-    return this.periodStateService.formatPeriodLabel(period);
+  periodName(period: ComparisonPeriod): string {
+    return this.comparisonService.periodName(period);
   }
 
   private loadComparisonData() {
@@ -218,9 +175,6 @@ export class ComparisonComponent implements OnInit, OnDestroy {
         // Filter activities by each period
         this.activities1 = this.comparisonService.filterActivitiesByPeriod(allActivities, this.period1);
         this.activities2 = this.comparisonService.filterActivitiesByPeriod(allActivities, this.period2);
-
-        console.log('Period 1:', this.period1.label, '- Activities:', this.activities1.length);
-        console.log('Period 2:', this.period2.label, '- Activities:', this.activities2.length);
 
         // Filter by activity type and calculate comparisons
         this.filterAndCalculateComparisons();
@@ -311,6 +265,12 @@ export class ComparisonComponent implements OnInit, OnDestroy {
         comparison
       });
     }
+
+    this.groupComparisons = this.groupComparisons
+      .filter(data => data.activities1.length > 0 || data.activities2.length > 0);
+    this.sportGroups = this.groupComparisons.map(data => data.group);
+    const wanted = this.selected?.group.id ?? this.sportView.selectedSport;
+    this.selected = this.groupComparisons.find(data => data.group.id === wanted) ?? this.groupComparisons[0] ?? null;
   }
 
   /** Retourne une couleur par défaut selon la catégorie de sport */
@@ -343,26 +303,5 @@ export class ComparisonComponent implements OnInit, OnDestroy {
 
   reconnectToStrava() {
     this.stravaService.authenticate();
-  }
-
-  /**
-   * Vérifie si un groupe a des activités dans au moins une des deux périodes
-   */
-  hasGroupActivities(groupData: GroupComparisonData): boolean {
-    return groupData.activities1.length > 0 || groupData.activities2.length > 0;
-  }
-
-  /**
-   * Vérifie s'il y a des activités dans au moins un groupe
-   */
-  hasAnyActivities(): boolean {
-    return this.groupComparisons.some(gc => this.hasGroupActivities(gc));
-  }
-
-  /**
-   * TrackBy pour les comparaisons de groupes
-   */
-  trackByGroupId(index: number, item: GroupComparisonData): string {
-    return item.group.id;
   }
 }

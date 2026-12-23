@@ -1,141 +1,95 @@
 <div class="comparison-page">
-  <!-- Loading State -->
-  <div *ngIf="isLoading" class="loading-container">
-    <app-spinner></app-spinner>
-    <div class="loading-message">{{ 'comparison.loading.message' | translate }}</div>
-  </div>
-
-  <!-- Error States -->
-  <ng-container *ngIf="!isLoading">
-    <div *ngIf="authError" class="error-container">
-      <div class="error-message">
-        <p>{{ 'errors.session_expired.title' | translate }}</p>
-        <button class="retry-button" (click)="reconnectToStrava()">
-          {{ 'errors.session_expired.action' | translate }}
-        </button>
-      </div>
+  @if (isLoading) {
+    <div class="loading">
+      <app-spinner></app-spinner>
+      <p>{{ 'comparison.loading.message' | translate }}</p>
     </div>
-
-    <div *ngIf="error && !authError" class="error-container">
-      <div class="error-message">
-        <p>{{ error }}</p>
-        <button class="retry-button" (click)="onCompare()">
-          {{ 'errors.loading_error.action' | translate }}
-        </button>
-      </div>
+  } @else if (authError) {
+    <div class="error">
+      <p>{{ 'errors.session_expired.title' | translate }}</p>
+      <button type="button" class="main-button" (click)="reconnectToStrava()">
+        {{ 'errors.session_expired.action' | translate }}
+      </button>
     </div>
-  </ng-container>
-
-  <!-- Comparison Results -->
-  <div *ngIf="hasCompared && !isLoading && !error && !authError" class="comparison-results">
-    <!-- Barre récap : ce qu'on compare + bouton changer -->
-    <div class="comparison-summary">
-      <div class="summary-periods">
-        <span class="summary-period p1">{{ periodLabel(period1) }}</span>
-        <span class="summary-vs">vs</span>
-        <span class="summary-period p2">{{ periodLabel(period2) }}</span>
-      </div>
-      <button class="summary-change" (click)="changeComparison()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M3 2v6h6"/>
-          <path d="M3 13a9 9 0 1 0 3-7.7L3 8"/>
-        </svg>
-        {{ 'comparison.change' | translate }}
+  } @else if (error) {
+    <div class="error">
+      <p>{{ error }}</p>
+      <button type="button" class="main-button" (click)="onCompare()">
+        {{ 'errors.loading_error.action' | translate }}
+      </button>
+    </div>
+  } @else if (hasCompared && period1 && period2) {
+    <div class="toolbar">
+      <app-sport-tabs
+        [groups]="sportGroups"
+        [selectedId]="selected?.group?.id ?? null"
+        (selectedIdChange)="selectSport($event)">
+      </app-sport-tabs>
+      <button type="button" class="change" (click)="changeComparison()">
+        <app-icon name="calendar-event"></app-icon>{{ 'comparison.change' | translate }}
       </button>
     </div>
 
-    <!-- Comparaisons par groupe de sports (dynamique) -->
-    <ng-container *ngFor="let groupData of groupComparisons; trackBy: trackByGroupId">
-      <div *ngIf="hasGroupActivities(groupData)">
-        <app-comparison-stats-grid
-          [comparison]="groupData.comparison"
-          [activityType]="groupData.group.nameKey | translate"
-          [groupColor]="groupData.group.color"
-          [groupIcon]="groupData.group.icon"
-          [visibleMetrics]="groupData.group.visibleMetrics">
-        </app-comparison-stats-grid>
+    @if (selected; as data) {
+      <app-comparison-overview
+        [group]="data.group"
+        [comparison]="data.comparison"
+        [period1]="period1"
+        [period2]="period2">
+      </app-comparison-overview>
 
-        <app-comparison-chart
-          [activities1]="groupData.activities1"
-          [activities2]="groupData.activities2"
-          [period1]="period1"
-          [period2]="period2"
-          [activityType]="groupData.group.nameKey | translate"
-          [groupColor]="groupData.group.color">
-        </app-comparison-chart>
-      </div>
-    </ng-container>
-
-    <!-- No activities message -->
-    <div *ngIf="!hasAnyActivities()" class="no-activities">
-      <div class="no-activities-content">
-        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none"
-             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10"/>
-          <line x1="12" y1="8" x2="12" y2="12"/>
-          <line x1="12" y1="16" x2="12.01" y2="16"/>
-        </svg>
-        <h3>{{ 'comparison.no_activities.title' | translate }}</h3>
+      <app-comparison-chart
+        [group]="data.group"
+        [activities1]="data.activities1"
+        [activities2]="data.activities2"
+        [period1]="period1"
+        [period2]="period2">
+      </app-comparison-chart>
+    } @else {
+      <div class="empty">
+        <h2>{{ 'comparison.no_activities.title' | translate }}</h2>
         <p>{{ 'comparison.no_activities.message' | translate }}</p>
       </div>
-    </div>
-  </div>
-
-  <!-- Sélecteur inline (état initial) -->
-  <div *ngIf="!hasCompared && !isLoading && !authError" class="comparison-picker">
-    <div class="picker-header">
-      <h2>{{ 'comparison.instructions.title' | translate }}</h2>
+    }
+  } @else {
+    <header>
+      <h1>{{ 'comparison.instructions.title' | translate }}</h1>
       <p>{{ 'comparison.picker.subtitle' | translate }}</p>
-    </div>
+    </header>
 
-    <div class="preset-grid">
-      <button
-        *ngFor="let preset of presets; let i = index"
-        class="preset-card"
-        [class.active]="selectedPresetIndex === i"
-        (click)="selectPreset(i)">
-        <span class="preset-label">{{ preset.labelKey | translate }}</span>
-        <svg class="preset-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="5" y1="12" x2="19" y2="12"/>
-          <polyline points="12 5 19 12 12 19"/>
-        </svg>
-      </button>
-
-      <button
-        class="preset-card custom-card"
-        [class.active]="showCustom"
-        (click)="toggleCustom()">
-        <span class="preset-label">{{ 'comparison.period_selector.custom' | translate }}</span>
-        <svg class="preset-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="4" width="18" height="18" rx="2"/>
-          <line x1="16" y1="2" x2="16" y2="6"/>
-          <line x1="8" y1="2" x2="8" y2="6"/>
-          <line x1="3" y1="10" x2="21" y2="10"/>
-        </svg>
+    <div class="presets">
+      @for (preset of presets; track preset.labelKey) {
+        <button type="button" class="preset" (click)="selectPreset(preset)">
+          {{ periodName(preset.period2) }}
+          <small>{{ preset.labelKey | translate }}</small>
+        </button>
+      }
+      <button type="button" class="preset" [attr.aria-expanded]="showCustom" (click)="showCustom = !showCustom">
+        {{ 'comparison.custom.title' | translate }}
+        <small>{{ 'comparison.custom.subtitle' | translate }}</small>
       </button>
     </div>
 
-    <!-- Dates personnalisées (dépliable) -->
-    <div class="custom-panel" *ngIf="showCustom">
-      <div class="custom-row">
-        <label>{{ 'comparison.period_selector.period_1' | translate }}</label>
-        <div class="custom-dates">
-          <input type="date" [(ngModel)]="customStart1" class="date-input"/>
-          <span class="date-sep">→</span>
-          <input type="date" [(ngModel)]="customEnd1" class="date-input"/>
-        </div>
-      </div>
-      <div class="custom-row">
-        <label>{{ 'comparison.period_selector.period_2' | translate }}</label>
-        <div class="custom-dates">
-          <input type="date" [(ngModel)]="customStart2" class="date-input"/>
-          <span class="date-sep">→</span>
-          <input type="date" [(ngModel)]="customEnd2" class="date-input"/>
-        </div>
-      </div>
-      <button class="custom-apply" [disabled]="!canRunCustom()" (click)="applyCustom()">
-        {{ 'comparison.period_selector.button' | translate }}
-      </button>
-    </div>
-  </div>
+    @if (showCustom) {
+      <form class="custom" (ngSubmit)="applyCustom()">
+        <fieldset>
+          <legend>{{ 'comparison.period_selector.period_1' | translate }}</legend>
+          <input type="date" name="start1" [(ngModel)]="customStart1" [max]="customEnd1"
+                 [attr.aria-label]="'comparison.period_selector.start_date' | translate">
+          <input type="date" name="end1" [(ngModel)]="customEnd1" [min]="customStart1"
+                 [attr.aria-label]="'comparison.period_selector.end_date' | translate">
+        </fieldset>
+        <fieldset>
+          <legend>{{ 'comparison.period_selector.period_2' | translate }}</legend>
+          <input type="date" name="start2" [(ngModel)]="customStart2" [max]="customEnd2"
+                 [attr.aria-label]="'comparison.period_selector.start_date' | translate">
+          <input type="date" name="end2" [(ngModel)]="customEnd2" [min]="customStart2"
+                 [attr.aria-label]="'comparison.period_selector.end_date' | translate">
+        </fieldset>
+        <button type="submit" class="main-button" [disabled]="!canRunCustom()">
+          {{ 'comparison.period_selector.button' | translate }}
+        </button>
+      </form>
+    }
+  }
 </div>

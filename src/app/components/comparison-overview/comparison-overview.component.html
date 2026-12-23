@@ -1,0 +1,29 @@
+<div class="sides">
+  @for (side of sides; track side.current) {
+    <section [class.current]="side.current">
+      <h2>{{ side.name }}<small>{{ side.dates }}</small></h2>
+      <p class="value">{{ side.value }}@if (hasDistance) {<small>km</small>}</p>
+    </section>
+  }
+  @if (headline.delta && headline.delta !== '=') {
+    <p class="headline">
+      <strong [class]="headline.trend">{{ headline.delta }}</strong>
+      {{ (hasDistance ? 'comparison.of_distance' : 'comparison.of_time') | translate }}
+    </p>
+  }
+</div>
+
+<dl class="figures">
+  @for (figure of figures; track figure.labelKey) {
+    <div>
+      <dt>{{ figure.labelKey | translate }}</dt>
+      <dd>
+        <span class="after">{{ figure.value }}@if (figure.unit) {<small>{{ figure.unit }}</small>}</span>
+        <span class="before">
+          @if (figure.delta) {<strong [class]="figure.trend">{{ figure.delta }}</strong>}
+          {{ 'comparison.versus' | translate:{ value: figure.previous } }}
+        </span>
+      </dd>
+    </div>
+  }
+</dl>

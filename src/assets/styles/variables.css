@@ -125,6 +125,8 @@
   /* Texte posé sur l'orange */
   --on-primary: #1a1b1e;
   /* Barres de graphique, jauges, boutons segmentés */
+  --series-before: #85888f;
+  --decline: #c4342d;
   --bar: #c9ccd2;
   --bar-hover: #aeb2ba;
   --track: #dfe1e6;
@@ -176,6 +178,8 @@
   --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.5);
 
+  --series-before: #9a9da4;
+  --decline: #ff8a80;
   --bar: #54585f;
   --bar-hover: #6b7078;
   --track: #43464c;

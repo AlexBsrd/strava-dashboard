@@ -158,46 +158,27 @@
       "message": "Il n'y a pas d'activités pour les périodes sélectionnées."
     },
     "instructions": {
-      "title": "Comparez vos performances",
-      "subtitle": "Suivez ces étapes pour analyser votre progression :",
-      "step1_title": "Ouvrez le menu de réglages",
-      "step1_desktop": "Le menu de réglages est déjà ouvert à gauche",
-      "step1_mobile": "Cliquez sur l'icône ⚙️ pour accéder aux réglages",
-      "step2_title": "Choisissez deux périodes",
-      "step2_description": "Sélectionnez un preset ou des dates personnalisées",
-      "step3_title": "Lancez la comparaison",
-      "step3_description": "Cliquez sur le bouton \"Comparer\""
+      "title": "Compare deux périodes"
     },
     "period_selector": {
-      "title": "Comparer les périodes",
-      "suggestions": "Suggestions",
-      "custom": "Personnalisé",
       "period_1": "Période 1",
       "period_2": "Période 2",
       "start_date": "Date de début",
       "end_date": "Date de fin",
-      "customize": "Personnaliser",
       "button": "Comparer les périodes"
     },
-    "presets": {
-      "current_week_vs_previous": "Semaine actuelle vs Semaine précédente",
-      "current_month_vs_previous": "Mois actuel vs Mois précédent",
-      "last_30_vs_previous_30": "30 derniers jours vs 30 jours précédents",
-      "current_year_vs_previous": "Cette année vs Année précédente"
-    },
-    "period_labels": {
-      "previous_week": "Semaine précédente",
-      "current_week": "Semaine actuelle",
-      "previous_month": "Mois précédent",
-      "current_month": "Mois actuel",
-      "last_30_days": "30 derniers jours",
-      "previous_30_days": "30 jours précédents",
-      "year": "Année {{year}}"
-    },
     "picker": {
-      "subtitle": "Choisissez une comparaison pour commencer"
+      "subtitle": "Choisis une comparaison pour commencer"
     },
-    "change": "Changer"
+    "change": "Changer de périodes",
+    "day_by_day": "Jour après jour",
+    "versus": "contre {{value}}",
+    "custom": {
+      "title": "Dates au choix",
+      "subtitle": "deux périodes de ton choix"
+    },
+    "of_distance": "de distance",
+    "of_time": "de temps"
   },
   "activities": {
     "title": "Mes Activités",
@@ -396,18 +377,6 @@
       "selectYear": "Sélectionner une année",
       "year": "Année {{year}}"
     },
-    "comparison": {
-      "title": "Configuration",
-      "quickSuggestions": "Suggestions rapides",
-      "custom": "Personnalisé",
-      "selectedPeriods": "Périodes sélectionnées",
-      "period1": "Période 1",
-      "period2": "Période 2",
-      "customPeriod1": "Période personnalisée 1",
-      "customPeriod2": "Période personnalisée 2",
-      "comparePeriods": "Comparer les périodes",
-      "selectPeriod": "Sélectionnez une période"
-    },
     "display": {
       "title": "Affichage",
       "showGoals": "Afficher les objectifs"
@@ -448,11 +417,10 @@
     }
   },
   "comparison_presets": {
-    "current_week_vs_previous": "Semaine actuelle vs Semaine précédente",
-    "current_month_vs_previous": "Mois actuel vs Mois précédent",
-    "last_30_vs_previous_30": "30 derniers jours vs 30 jours précédents",
-    "current_year_vs_previous": "Cette année vs Année précédente",
-    "month_year_vs_previous": "{{month}} {{year}} vs {{month}} {{prevYear}}"
+    "current_week_vs_previous": "contre la semaine précédente",
+    "current_month_vs_previous": "contre le mois précédent",
+    "last_30_vs_previous_30": "contre les 30 jours d'avant",
+    "current_year_vs_previous": "contre la même période l'an dernier"
   },
   "comparison_labels": {
     "previous_week": "Semaine précédente",
@@ -462,18 +430,6 @@
     "last_30_days": "30 derniers jours",
     "previous_30_days": "30 jours précédents",
     "year": "Année {{year}}"
-  },
-  "comparison_chart": {
-    "title": "Évolution",
-    "distance_cumulated": "Distance cumulée",
-    "speed_weighted": "Vitesse moyenne pondérée par distance",
-    "elevation_cumulated": "Dénivelé cumulé",
-    "reset_zoom": "Réinitialiser le zoom",
-    "hint_desktop": "Maintenez Ctrl + Molette pour zoomer, cliquez-glissez pour naviguer",
-    "hint_mobile": "Pincez pour zoomer, glissez pour naviguer",
-    "info_distance": "Distance cumulée affichée",
-    "info_speed": "Vitesse moyenne pondérée affichée",
-    "info_elevation": "Dénivelé cumulé affiché"
   },
   "highlights": {
     "week": {

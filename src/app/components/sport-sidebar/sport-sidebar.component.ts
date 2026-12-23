@@ -5,8 +5,6 @@ import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { SportConfigService } from '../../services/sport-config.service';
-import { PeriodStateService } from '../../services/period-state.service';
-import { ComparisonService } from '../../services/comparison.service';
 import { DisplayPreferencesService, DisplayPreferences } from '../../services/display-preferences.service';
 import {
   SportGroup,
@@ -20,7 +18,6 @@ import {
 } from '../../types/sport-config';
 import { SportGroupItemComponent } from './sport-group-item/sport-group-item.component';
 import { Activity } from '../../models/activity';
-import { ComparisonPeriod, ComparisonPreset } from '../../types/comparison';
 
 @Component({
   selector: 'app-sport-sidebar',
@@ -63,30 +60,14 @@ export class SportSidebarComponent implements OnInit, OnDestroy, OnChanges {
   // Cache pour le comptage des activités
   private activityCountCache = new Map<string, number>();
 
-  // ========== Sélection de comparaison (Compare) ==========
-  comparisonPresets: ComparisonPreset[] = [];
-  selectedPresetIndex: number | null = null;
-  comparePeriod1: ComparisonPeriod | null = null;
-  comparePeriod2: ComparisonPeriod | null = null;
-  showCustomPeriod1 = false;
-  showCustomPeriod2 = false;
-  customPeriod1Start = '';
-  customPeriod1End = '';
-  customPeriod2Start = '';
-  customPeriod2End = '';
-
   // ========== Display preferences ==========
   displayPreferences: DisplayPreferences = { showGoals: true };
 
   constructor(
     private sportConfigService: SportConfigService,
-    private periodStateService: PeriodStateService,
-    private comparisonService: ComparisonService,
     private displayPreferencesService: DisplayPreferencesService,
     private translateService: TranslateService
-  ) {
-    this.comparisonPresets = this.comparisonService.getComparisonPresets();
-  }
+  ) {}
 
   ngOnInit(): void {
     // S'abonner aux changements de groupes
@@ -102,19 +83,6 @@ export class SportSidebarComponent implements OnInit, OnDestroy, OnChanges {
       .pipe(takeUntil(this.destroy$))
       .subscribe(types => {
         this.ungroupedTypes = types;
-      });
-
-    // S'abonner aux périodes de comparaison
-    this.periodStateService.comparePeriod1$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(period => {
-        this.comparePeriod1 = period;
-      });
-
-    this.periodStateService.comparePeriod2$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(period => {
-        this.comparePeriod2 = period;
       });
 
     // S'abonner aux préférences d'affichage
@@ -427,81 +395,6 @@ export class SportSidebarComponent implements OnInit, OnDestroy, OnChanges {
   /** Vérifie si on est sur la page Dashboard */
   isDashboardPage(): boolean {
     return this.currentRoute === '/' || this.currentRoute === '';
-  }
-
-  /** Vérifie si on est sur la page Comparer */
-  isComparePage(): boolean {
-    return this.currentRoute === '/compare';
-  }
-
-  // ==================== Sélection de comparaison (Compare) ====================
-
-  /** Sélectionne un preset de comparaison */
-  selectComparisonPreset(index: number): void {
-    this.selectedPresetIndex = index;
-    const preset = this.comparisonPresets[index];
-    this.periodStateService.setComparePeriod1(preset.period1);
-    this.periodStateService.setComparePeriod2(preset.period2);
-    this.showCustomPeriod1 = false;
-    this.showCustomPeriod2 = false;
-  }
-
-  /** Active le mode personnalisé */
-  enableCustomMode(): void {
-    this.selectedPresetIndex = null;
-    this.showCustomPeriod1 = true;
-    this.showCustomPeriod2 = true;
-  }
-
-  /** Applique une période personnalisée 1 */
-  applyCustomPeriod1(): void {
-    if (this.customPeriod1Start && this.customPeriod1End) {
-      const startDate = new Date(this.customPeriod1Start);
-      const endDate = new Date(this.customPeriod1End);
-      endDate.setHours(23, 59, 59, 999);
-
-      this.periodStateService.setComparePeriod1({
-        type: 'custom',
-        label: this.translateService.instant('sidebar.comparison.customPeriod1'),
-        startDate,
-        endDate
-      });
-    }
-  }
-
-  /** Applique une période personnalisée 2 */
-  applyCustomPeriod2(): void {
-    if (this.customPeriod2Start && this.customPeriod2End) {
-      const startDate = new Date(this.customPeriod2Start);
-      const endDate = new Date(this.customPeriod2End);
-      endDate.setHours(23, 59, 59, 999);
-
-      this.periodStateService.setComparePeriod2({
-        type: 'custom',
-        label: this.translateService.instant('sidebar.comparison.customPeriod2'),
-        startDate,
-        endDate
-      });
-    }
-  }
-
-  /** Déclenche la comparaison */
-  triggerCompare(): void {
-    this.periodStateService.triggerCompare();
-    // Fermer la sidebar mobile après avoir lancé la comparaison
-    if (this.isMobileOpen) {
-      this.closeMobile.emit();
-    }
-  }
-
-  /** Vérifie si on peut comparer */
-  canCompare(): boolean {
-    return this.periodStateService.canCompare();
-  }
-
-  /** Formate une période */
-  formatPeriodLabel(period: ComparisonPeriod | null): string {
-    return this.periodStateService.formatPeriodLabel(period);
   }
 
   // ==================== Display preferences ====================

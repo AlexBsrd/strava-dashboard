@@ -1,429 +1,157 @@
-import { Component, Input, OnChanges, SimpleChanges, ViewChild, ElementRef, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { Chart, ChartConfiguration, registerables } from 'chart.js';
-import zoomPlugin from 'chartjs-plugin-zoom';
-import { Activity } from '../../models/activity';
-import { ComparisonPeriod } from '../../types/comparison';
+import {AfterViewInit, Component, ElementRef, inject, Input, OnChanges, OnDestroy, ViewChild} from '@angular/core';
+import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {Chart, ChartConfiguration, registerables} from 'chart.js';
+import {Activity} from '../../models/activity';
+import {ComparisonPeriod} from '../../types/comparison';
+import {SportGroup} from '../../types/sport-config';
+import {ComparisonService} from '../../services/comparison.service';
+import {comparisonCurve, CurveMetric} from '../../utils/comparison-curve';
+import {formatHours, formatNumber, localeOf} from '../../utils/format';
+import {formatPace, usesPace} from '../../utils/pace';
 
-Chart.register(...registerables, zoomPlugin);
+Chart.register(...registerables);
 
-type MetricType = 'distance' | 'speed' | 'elevation';
+const HOUR_STEPS = [0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, Infinity];
 
+/** Les deux périodes superposées jour par jour, chacune depuis son premier jour */
 @Component({
   selector: 'app-comparison-chart',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [TranslateModule],
   templateUrl: './comparison-chart.component.html',
   styleUrls: ['./comparison-chart.component.css']
 })
-export class ComparisonChartComponent implements OnChanges {
-  @ViewChild('chartCanvas', { static: false }) chartCanvas!: ElementRef<HTMLCanvasElement>;
+export class ComparisonChartComponent implements OnChanges, AfterViewInit, OnDestroy {
+  @ViewChild('canvas') private canvas?: ElementRef<HTMLCanvasElement>;
 
+  @Input({required: true}) group!: SportGroup;
+  @Input({required: true}) period1!: ComparisonPeriod;
+  @Input({required: true}) period2!: ComparisonPeriod;
   @Input() activities1: Activity[] = [];
   @Input() activities2: Activity[] = [];
-  @Input() period1: ComparisonPeriod | null = null;
-  @Input() period2: ComparisonPeriod | null = null;
-  @Input() activityType: string = 'Run';
-  @Input() groupColor?: string;
 
-  private translateService = inject(TranslateService);
+  metrics: CurveMetric[] = [];
+  metric: CurveMetric = 'distance';
+  pace = false;
 
-  private get locale(): string {
-    return this.translateService.currentLang === 'en' ? 'en-US' : 'fr-FR';
+  private chart?: Chart;
+  private translate = inject(TranslateService);
+  private comparisonService = inject(ComparisonService);
+
+  ngOnChanges(): void {
+    this.pace = this.group.types.length > 0 && this.group.types.every(usesPace);
+    const hasDistance = [...this.activities1, ...this.activities2].some(activity => activity.distance > 0);
+    this.metrics = hasDistance ? ['distance', 'time', 'speed', 'elevation'] : ['time'];
+    if (!this.metrics.includes(this.metric)) {
+      this.metric = this.metrics[0];
+    }
+    this.draw();
   }
 
-  selectedMetric: MetricType = 'distance';
-  chart: Chart | null = null;
-
-  // Détection du type d'appareil pour adapter les messages d'aide
-  isMobile = this.detectMobileDevice();
-
-  ngOnChanges(changes: SimpleChanges) {
-    if ((changes['activities1'] || changes['activities2']) && this.activities1.length && this.activities2.length) {
-      setTimeout(() => this.createChart(), 0);
-    }
+  ngAfterViewInit(): void {
+    this.draw();
   }
 
-  selectMetric(metric: MetricType) {
-    this.selectedMetric = metric;
-    this.createChart();
+  ngOnDestroy(): void {
+    this.chart?.destroy();
   }
 
-  private createChart() {
-    if (this.chart) {
-      this.chart.destroy();
-    }
+  select(metric: CurveMetric): void {
+    this.metric = metric;
+    this.draw();
+  }
 
-    if (!this.chartCanvas?.nativeElement) {
-      return;
-    }
+  labelKey(metric: CurveMetric): string {
+    return `metrics.short_labels.${metric === 'speed' && this.pace ? 'pace' : metric}`;
+  }
 
-    const ctx = this.chartCanvas.nativeElement.getContext('2d');
-    if (!ctx) return;
+  private draw(): void {
+    if (!this.canvas) return;
+    this.chart?.destroy();
 
-    // Prepare data aligned by day-of-year
-    const alignedData = this.prepareAlignedChartData(this.activities1, this.activities2, this.period1, this.period2);
+    const color = (name: string) => getComputedStyle(this.canvas!.nativeElement).getPropertyValue(name).trim();
+    const series = [
+      {period: this.period2, activities: this.activities2, color: color('--primary-500'), width: 3},
+      {period: this.period1, activities: this.activities1, color: color('--series-before'), width: 2}
+    ];
+    const datasets = series.map(({period, activities, color, width}) => ({
+      label: this.comparisonService.periodName(period),
+      data: comparisonCurve(activities, period, this.metric),
+      borderColor: color,
+      backgroundColor: color,
+      borderWidth: width,
+      pointRadius: 0,
+      pointHoverRadius: 5,
+      pointHitRadius: 12
+    }));
+    const days = Math.max(...datasets.map(dataset => dataset.data.length));
+    const maxHours = Math.max(...datasets.flatMap(dataset => dataset.data.map(value => value ?? 0))) / 3600;
+    const grid = 'rgba(125, 128, 135, 0.2)';
 
-    // Adapter points et épaisseur à la densité pour rester lisible sur mobile
-    const pointCount = alignedData.labels.length;
-    const dotRadius = pointCount > 40 ? 0 : (pointCount > 20 ? 2 : 3);
-    const lineWidth = pointCount > 40 ? 1.5 : 2;
-
-    const config: ChartConfiguration = {
+    const config: ChartConfiguration<'line', (number | null)[], number> = {
       type: 'line',
-      data: {
-        labels: alignedData.labels,
-        datasets: [
-          {
-            label: this.period1?.label || this.translateService.instant('comparison.period_selector.period_1'),
-            data: alignedData.data1,
-            borderColor: 'rgba(156, 163, 175, 0.8)',
-            backgroundColor: 'rgba(156, 163, 175, 0.1)',
-            borderWidth: lineWidth,
-            tension: 0.4,
-            pointRadius: dotRadius,
-            pointHoverRadius: dotRadius + 3,
-            fill: true,
-            spanGaps: true
-          },
-          {
-            label: this.period2?.label || this.translateService.instant('comparison.period_selector.period_2'),
-            data: alignedData.data2,
-            borderColor: 'rgba(252, 76, 2, 0.8)',
-            backgroundColor: 'rgba(252, 76, 2, 0.1)',
-            borderWidth: lineWidth,
-            tension: 0.4,
-            pointRadius: dotRadius,
-            pointHoverRadius: dotRadius + 3,
-            fill: true,
-            spanGaps: true
-          }
-        ]
-      },
+      data: {labels: Array.from({length: days}, (_, index) => index), datasets},
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        interaction: {
-          mode: 'index',
-          intersect: false,
-        },
+        animation: false,
+        color: '#7d8087',
+        interaction: {mode: 'index', intersect: false},
         plugins: {
-          legend: {
-            display: true,
-            position: 'top',
-            labels: {
-              color: getComputedStyle(document.documentElement).getPropertyValue('--text-primary').trim(),
-              font: {
-                size: 12,
-                weight: 500
-              },
-              padding: 16,
-              usePointStyle: true,
-              pointStyle: 'circle'
-            }
-          },
+          legend: {align: 'start', labels: {usePointStyle: true, pointStyle: 'circle', boxHeight: 7, padding: 18}},
           tooltip: {
-            backgroundColor: 'rgba(0, 0, 0, 0.8)',
             padding: 12,
-            titleFont: {
-              size: 14,
-              weight: 'bold'
-            },
-            bodyFont: {
-              size: 13
-            },
-            cornerRadius: 8,
-            displayColors: true,
+            usePointStyle: true,
             callbacks: {
-              title: (context) => {
-                // Show activity number
-                return context[0].label;
-              },
-              label: (context) => {
-                let label = context.dataset.label || '';
-                if (label) {
-                  label += ': ';
-                }
-                const value = context.parsed.y;
-                if (value === null) {
-                  label += this.translateService.instant('common.no_data');
-                } else {
-                  label += this.formatValue(value);
-                }
-                return label;
-              },
-              afterLabel: (context) => {
-                // Show actual date for the activity
-                const dataIndex = context.dataIndex;
-                const datasetIndex = context.datasetIndex;
-
-                const activities = datasetIndex === 0 ? this.activities1 : this.activities2;
-                if (activities[dataIndex]) {
-                  const date = new Date(activities[dataIndex].start_date);
-                  return `${this.translateService.instant('chart.date')}: ${date.toLocaleDateString(this.locale, { day: '2-digit', month: '2-digit', year: 'numeric' })}`;
-                }
-                return '';
-              }
-            }
-          },
-          zoom: {
-            zoom: {
-              wheel: {
-                enabled: true,
-                modifierKey: 'ctrl'
-              },
-              pinch: {
-                enabled: true
-              },
-              mode: 'x'
-            },
-            pan: {
-              enabled: true,
-              mode: 'x'
-            },
-            // Pas de déplacement au-delà des dates comparées
-            limits: {
-              x: {min: 'original', max: 'original'}
+              title: () => '',
+              label: ({datasetIndex, dataIndex, parsed}) =>
+                ` ${this.date(series[datasetIndex].period, dataIndex, true)} : ${this.format(parsed.y)}`
             }
           }
         },
         scales: {
           x: {
-            grid: {
-              color: 'rgba(156, 163, 175, 0.1)'
-            },
+            grid: {display: false},
+            border: {color: grid},
             ticks: {
-              color: getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim(),
-              font: {
-                size: 11
-              },
-              maxRotation: 0,
-              minRotation: 0,
-              autoSkip: true,
-              autoSkipPadding: 15,
-              maxTicksLimit: 6
+              color: '#7d8087', maxRotation: 0, autoSkipPadding: 24,
+              callback: index => this.date(this.period2, Number(index))
             }
           },
           y: {
-            beginAtZero: true,
-            grid: {
-              color: 'rgba(156, 163, 175, 0.1)'
-            },
+            beginAtZero: this.metric !== 'speed',
+            grid: {color: grid},
+            border: {display: false},
             ticks: {
-              color: getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim(),
-              font: {
-                size: 11
-              },
-              callback: (value) => this.formatValue(Number(value))
+              color: '#7d8087', maxTicksLimit: 6,
+              // Graduations en heures rondes
+              stepSize: this.metric === 'time' ? HOUR_STEPS.find(step => maxHours / step <= 5)! * 3600 : undefined,
+              callback: value => this.format(Number(value))
             }
           }
         }
       }
     };
-
-    this.chart = new Chart(ctx, config);
+    this.chart = new Chart(this.canvas.nativeElement, config);
   }
 
-  private prepareAlignedChartData(
-    activities1: Activity[],
-    activities2: Activity[],
-    period1: ComparisonPeriod | null,
-    period2: ComparisonPeriod | null
-  ): { labels: string[], data1: (number | null)[], data2: (number | null)[] } {
-    if (!period1 || !period2) {
-      return { labels: [], data1: [], data2: [] };
-    }
-
-    // Sort activities by date
-    const sorted1 = [...activities1].sort((a, b) =>
-      new Date(a.start_date).getTime() - new Date(b.start_date).getTime()
-    );
-    const sorted2 = [...activities2].sort((a, b) =>
-      new Date(a.start_date).getTime() - new Date(b.start_date).getTime()
-    );
-
-    // Calculate cumulative values per activity
-    const cumulativeData1 = this.calculateCumulativeValues(sorted1);
-    const cumulativeData2 = this.calculateCumulativeValues(sorted2);
-
-    // Create a map of day-of-year -> cumulative value for each period
-    const map1 = new Map<number, { date: Date, value: number }>();
-    const map2 = new Map<number, { date: Date, value: number }>();
-
-    sorted1.forEach((activity, index) => {
-      const date = new Date(activity.start_date);
-      const dayOfYear = this.getDayOfYear(date);
-      map1.set(dayOfYear, { date, value: cumulativeData1[index] });
-    });
-
-    sorted2.forEach((activity, index) => {
-      const date = new Date(activity.start_date);
-      const dayOfYear = this.getDayOfYear(date);
-      map2.set(dayOfYear, { date, value: cumulativeData2[index] });
-    });
-
-    // Get all unique days from both periods
-    const allDays = new Set([...map1.keys(), ...map2.keys()]);
-    const sortedDays = Array.from(allDays).sort((a, b) => a - b);
-
-    // Create aligned data arrays
-    const labels: string[] = [];
-    const data1: (number | null)[] = [];
-    const data2: (number | null)[] = [];
-
-    let lastValue1 = 0;
-    let lastValue2 = 0;
-
-    sortedDays.forEach(day => {
-      // Use any date to create the label (we only care about day/month, not year)
-      const entry1 = map1.get(day);
-      const entry2 = map2.get(day);
-
-      const refDate = entry1?.date || entry2?.date || new Date();
-      const label = refDate.toLocaleDateString(this.locale, {
-        day: '2-digit',
-        month: '2-digit'
+  /** Date du n-ième jour d'une période */
+  private date(period: ComparisonPeriod, index: number, withYear = false): string {
+    const {startDate: start} = period;
+    return new Date(start.getFullYear(), start.getMonth(), start.getDate() + index)
+      .toLocaleDateString(localeOf(this.translate.currentLang), {
+        day: 'numeric', month: 'short', year: withYear ? 'numeric' : undefined
       });
-      labels.push(label);
-
-      // Add values or carry forward last value for cumulative charts
-      if (entry1) {
-        lastValue1 = entry1.value;
-        data1.push(lastValue1);
-      } else {
-        data1.push(lastValue1); // Carry forward (flat line until next activity)
-      }
-
-      if (entry2) {
-        lastValue2 = entry2.value;
-        data2.push(lastValue2);
-      } else {
-        data2.push(lastValue2); // Carry forward (flat line until next activity)
-      }
-    });
-
-    return { labels, data1, data2 };
   }
 
-  private getDayOfYear(date: Date): number {
-    const start = new Date(date.getFullYear(), 0, 0);
-    const diff = date.getTime() - start.getTime();
-    const oneDay = 1000 * 60 * 60 * 24;
-    return Math.floor(diff / oneDay);
-  }
-
-  private calculateCumulativeValues(activities: Activity[]): number[] {
-    const values: number[] = [];
-    let cumulative = 0;
-
-    activities.forEach(activity => {
-      switch (this.selectedMetric) {
-        case 'distance':
-          cumulative += activity.distance;
-          break;
-        case 'speed':
-          // For speed, we calculate running weighted average
-          const totalDist = activities.slice(0, activities.indexOf(activity) + 1)
-            .reduce((sum, a) => sum + a.distance, 0);
-          const weightedSpeed = activities.slice(0, activities.indexOf(activity) + 1)
-            .reduce((sum, a) => sum + (a.average_speed * a.distance), 0);
-          cumulative = totalDist > 0 ? weightedSpeed / totalDist : 0;
-          break;
-        case 'elevation':
-          cumulative += activity.total_elevation_gain;
-          break;
-      }
-      values.push(cumulative);
-    });
-
-    return values;
-  }
-
-  private prepareChartData(activities: Activity[], period: ComparisonPeriod | null): { labels: string[], values: number[] } {
-    const sorted = [...activities].sort((a, b) =>
-      new Date(a.start_date).getTime() - new Date(b.start_date).getTime()
-    );
-
-    if (!period) {
-      return { labels: [], values: [] };
+  private format(value: number | null): string {
+    if (value === null) return '–';
+    const number = (digits?: number) => formatNumber(value, this.translate.currentLang, digits);
+    switch (this.metric) {
+      case 'distance': return `${number()} km`;
+      case 'time': return formatHours(value);
+      case 'elevation': return `${number(0)} m`;
+      case 'speed': return this.pace ? `${formatPace(value)}/km` : `${number(1)} km/h`;
     }
-
-    // Show activity dates in DD/MM format
-    const labels = sorted.map(a => {
-      const activityDate = new Date(a.start_date);
-      return activityDate.toLocaleDateString(this.locale, {
-        day: '2-digit',
-        month: '2-digit'
-      });
-    });
-
-    let values: number[] = [];
-
-    switch (this.selectedMetric) {
-      case 'distance':
-        // Cumulative distance
-        let cumulativeDistance = 0;
-        values = sorted.map(a => {
-          cumulativeDistance += a.distance;
-          return cumulativeDistance;
-        });
-        break;
-
-      case 'speed':
-        // Running average speed (weighted by distance)
-        let totalDistance = 0;
-        let weightedSpeed = 0;
-        values = sorted.map(a => {
-          totalDistance += a.distance;
-          weightedSpeed += a.average_speed * a.distance;
-          return totalDistance > 0 ? weightedSpeed / totalDistance : 0;
-        });
-        break;
-
-      case 'elevation':
-        // Cumulative elevation
-        let cumulativeElevation = 0;
-        values = sorted.map(a => {
-          cumulativeElevation += a.total_elevation_gain;
-          return cumulativeElevation;
-        });
-        break;
-
-      default:
-        values = sorted.map(() => 0);
-    }
-
-    return { labels, values };
-  }
-
-  private formatValue(value: number): string {
-    switch (this.selectedMetric) {
-      case 'distance':
-        return `${value.toFixed(1)} km`;
-      case 'speed':
-        return `${value.toFixed(1)} km/h`;
-      case 'elevation':
-        return `${value.toFixed(0)} m`;
-      default:
-        return value.toString();
-    }
-  }
-
-  resetZoom() {
-    if (this.chart) {
-      this.chart.resetZoom();
-    }
-  }
-
-  private detectMobileDevice(): boolean {
-    // Détection basée sur le User Agent
-    const mobileUserAgent = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-
-    // Détection basée sur la largeur d'écran
-    const mobileScreenSize = window.innerWidth <= 768;
-
-    // Retourne true si l'une des deux conditions est vraie
-    return mobileUserAgent || mobileScreenSize;
   }
 }

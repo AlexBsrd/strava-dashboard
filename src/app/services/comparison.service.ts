@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { Stats } from '../models/stats';
 import { Activity } from '../models/activity';
+import { localeOf } from '../utils/format';
 import { ComparisonPeriod, StatDelta, StatsComparison, ComparisonPreset } from '../types/comparison';
 
 @Injectable({
@@ -174,10 +175,9 @@ export class ComparisonService {
    * Get start of week (Monday) for a given date
    */
   private getStartOfWeek(date: Date): Date {
-    const d = new Date(date);
-    const day = d.getDay();
-    const diff = d.getDate() - day + (day === 0 ? -6 : 1); // Adjust when day is Sunday
-    return new Date(d.setDate(diff));
+    const day = date.getDay();
+    // À minuit, sinon les sorties du lundi matin comptent dans la semaine précédente
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() - (day === 0 ? 6 : day - 1));
   }
 
   /**
@@ -190,21 +190,17 @@ export class ComparisonService {
     });
   }
 
-  /**
-   * Format period label for display
-   */
+  /** « Semaine actuelle », « Année 2025 », ou le nom donné à une période personnalisée */
+  periodName(period: ComparisonPeriod): string {
+    return period.labelKey
+      ? this.translateService.instant(period.labelKey, {year: period.startDate.getFullYear()})
+      : period.label;
+  }
+
+  /** « 14–20 déc. 2026 » */
   formatPeriodLabel(period: ComparisonPeriod): string {
-    const locale = this.translateService.currentLang === 'en' ? 'en-US' : 'fr-FR';
-    const startStr = period.startDate.toLocaleDateString(locale, {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric'
-    });
-    const endStr = period.endDate.toLocaleDateString(locale, {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric'
-    });
-    return `${startStr} - ${endStr}`;
+    return new Intl.DateTimeFormat(localeOf(this.translateService.currentLang), {
+      day: 'numeric', month: 'short', year: 'numeric'
+    }).formatRange(period.startDate, period.endDate);
   }
 }

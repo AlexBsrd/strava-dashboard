@@ -19,20 +19,6 @@
       <!-- Contrôles globaux -->
       <div class="header-controls">
         <button
-          class="icon-button"
-          (click)="toggleSportConfig()"
-          [attr.aria-label]="'overview.sports_settings' | translate"
-          [title]="'overview.sports_settings' | translate"
-          [attr.aria-expanded]="sportConfigOpen"
-        >
-          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 6h8M16 6h4M4 12h2M10 12h10M4 18h10M18 18h2"/>
-            <circle cx="14" cy="6" r="2"/>
-            <circle cx="8" cy="12" r="2"/>
-            <circle cx="16" cy="18" r="2"/>
-          </svg>
-        </button>
-        <button
           class="icon-button language-toggle"
           (click)="toggleLanguage()"
           [attr.aria-label]="'navigation.a11y.switch_language' | translate"
@@ -59,13 +45,13 @@
   </header>
 
   <div class="content-wrapper">
-    <!-- Réglages des sports : panneau ouvert depuis l'en-tête -->
+    <!-- Réglages des sports : panneau ouvert depuis les onglets de sport -->
     <app-sport-sidebar
       *ngIf="showChrome"
       [activities]="filteredActivities"
-      [isMobileOpen]="sportConfigOpen"
+      [isMobileOpen]="settingsOpen()"
       [currentRoute]="currentRoute"
-      (closeMobile)="closeSportConfig()"
+      (closeMobile)="settingsOpen.set(false)"
     ></app-sport-sidebar>
 
     <main class="main-content">
