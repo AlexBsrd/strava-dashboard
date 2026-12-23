@@ -1,0 +1,109 @@
+/* Couleurs et polices reprises de l'application (src/assets/styles/variables.css) */
+:root {
+  --fond: #f3f4f6;
+  --texte: #111827;
+  --texte-doux: #4b5563;
+  --trait: #d1d5db;
+  --orange: #fc5200;
+  --bouton: #d94600;
+  --bouton-survol: #c23f00;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --fond: #1e1f22;
+  --texte: #f3f4f6;
+  --texte-doux: #b4b8c0;
+  --trait: #44474e;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+body {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
+  background: var(--fond);
+  color: var(--texte);
+  font: 400 1rem/1.6 Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  width: min(100%, 68rem);
+  margin: 0 auto;
+  padding: 3rem 2rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 4rem;
+  align-items: center;
+}
+
+.texte { grid-column: 1; grid-row: 1; }
+
+h1 {
+  font: 700 clamp(2.4rem, 1.6rem + 3.2vw, 3.9rem)/1.02 'Barlow Semi Condensed', Inter, sans-serif;
+  letter-spacing: -.015em;
+  text-wrap: balance;
+}
+
+.intro {
+  margin-top: 1.25rem;
+  max-width: 34rem;
+  font-size: 1.125rem;
+  color: var(--texte-doux);
+}
+
+h2 {
+  margin-top: 2.25rem;
+  font: 600 1.35rem/1.2 'Barlow Semi Condensed', Inter, sans-serif;
+}
+
+dl { margin-top: 1rem; display: grid; gap: 1rem; max-width: 34rem; }
+dl > div { padding-left: 1rem; border-left: 3px solid var(--trait); }
+dl > div[hidden] { display: none; }
+dl > .important { border-color: var(--orange); }
+dt { font-weight: 600; }
+dd { color: var(--texte-doux); }
+
+.bouton {
+  display: inline-block;
+  margin-top: 2rem;
+  padding: .85rem 1.6rem;
+  border-radius: .5rem;
+  background: var(--bouton);
+  color: #fff;
+  font-weight: 600;
+  font-size: 1.0625rem;
+  text-decoration: none;
+}
+.bouton:hover { background: var(--bouton-survol); }
+.bouton:focus-visible { outline: 3px solid var(--texte); outline-offset: 3px; }
+
+/* Le tracé : de l'ancienne adresse à la nouvelle */
+.trace { grid-column: 2; grid-row: 1; position: relative; }
+.trace svg { display: block; width: 100%; height: auto; overflow: visible; }
+.trace path { stroke-width: 7; stroke-linecap: round; }
+.trace__fond { stroke: var(--trait); }
+.trace__ligne { stroke: var(--orange); stroke-dasharray: 1; animation: parcours 1.8s cubic-bezier(.5, 0, .2, 1) both; }
+.trace__depart { fill: var(--fond); stroke: var(--texte-doux); stroke-width: 5; }
+.trace__arrivee { fill: var(--orange); stroke: var(--fond); stroke-width: 4; }
+.trace__halo { fill: var(--orange); opacity: .2; }
+
+.adresse { position: absolute; white-space: nowrap; font-family: 'Barlow Semi Condensed', Inter, sans-serif; }
+.adresse--ancienne { left: 9%; top: 92.5%; font-weight: 600; color: var(--texte-doux); text-decoration: line-through; }
+.adresse--nouvelle { right: 6%; top: -5%; font-weight: 700; font-size: 1.6rem; line-height: 1; }
+
+@keyframes parcours { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .trace__ligne { animation: none; } }
+
+@media (max-width: 760px) {
+  main { grid-template-columns: minmax(0, 1fr); gap: 2.25rem; padding: 1.25rem 1.25rem 2rem; }
+  .texte { grid-row: 2; }
+  .trace { grid-column: 1; width: 9rem; margin-top: .5rem; }
+  .adresse--nouvelle { font-size: 1.25rem; right: auto; left: 97%; top: 6%; }
+  .adresse--ancienne { font-size: .95rem; top: 96%; }
+  .bouton { display: block; text-align: center; }
+}

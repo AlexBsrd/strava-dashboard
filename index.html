@@ -4,41 +4,53 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Strava Dashboard a déménagé</title>
-  <style>
-    :root { color-scheme: light dark; }
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px; box-sizing: border-box;
-      font-family: system-ui, sans-serif; text-align: center; background: light-dark(#f3f4f6, #1e1f22); color: light-dark(#111827, #f3f4f6); }
-    a.bouton { display: inline-block; margin: 8px 0; padding: 12px 20px; border-radius: 8px; background: #c74200; color: #fff;
-      font-weight: 600; text-decoration: none; }
-    p { max-width: 34em; line-height: 1.5; }
-  </style>
+  <meta name="description" content="Strava Dashboard est maintenant sur strava.bsrd.fr">
+  <title>Strava Dashboard a changé d'adresse</title>
+  <link rel="canonical" href="https://strava.bsrd.fr/">
+  <!-- Chemins absolus : la même page sert de 404.html pour /recap, /compare… -->
+  <link rel="icon" type="image/png" href="/strava-dashboard/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap">
+  <link rel="stylesheet" href="/strava-dashboard/style.css">
+  <script src="/strava-dashboard/script.js" defer></script>
 </head>
 <body>
 <main>
-  <h1>Le site a déménagé</h1>
-  <p>Strava Dashboard est maintenant sur <strong>strava.bsrd.fr</strong>. Tu vas y être redirigé dans quelques secondes.</p>
-  <p><a class="bouton" id="lien" href="https://strava.bsrd.fr/">Aller sur strava.bsrd.fr</a></p>
-  <p>Tes objectifs et tes réglages te suivent. Il faudra seulement te reconnecter à Strava, et penser à mettre à jour ton favori.</p>
+  <div class="trace" aria-hidden="true">
+    <svg viewBox="0 0 440 480" fill="none">
+      <path class="trace__fond" d="M62 424 C150 440 262 428 300 392 C334 358 268 334 206 330 C132 325 84 300 108 262 C134 222 262 262 326 228 C380 198 330 158 262 158 C206 158 170 134 196 104 C224 74 300 92 366 62"/>
+      <path class="trace__ligne" pathLength="1" d="M62 424 C150 440 262 428 300 392 C334 358 268 334 206 330 C132 325 84 300 108 262 C134 222 262 262 326 228 C380 198 330 158 262 158 C206 158 170 134 196 104 C224 74 300 92 366 62"/>
+      <circle class="trace__depart" cx="62" cy="424" r="9"/>
+      <circle class="trace__halo" cx="366" cy="62" r="24"/>
+      <circle class="trace__arrivee" cx="366" cy="62" r="11"/>
+    </svg>
+    <span class="adresse adresse--ancienne">alexbsrd.github.io</span>
+    <span class="adresse adresse--nouvelle">strava.bsrd.fr</span>
+  </div>
+
+  <div class="texte">
+    <h1 data-t="titre">Strava Dashboard a changé d'adresse</h1>
+    <p class="intro" data-t="intro">Vos statistiques sont maintenant sur strava.bsrd.fr. Cette ancienne page ne les affiche plus.</p>
+
+    <h2 data-t="premiere">À votre première visite</h2>
+    <dl>
+      <div class="important">
+        <dt data-t="connexionTitre">Reconnectez-vous avec Strava</dt>
+        <dd data-t="connexion">C'est nécessaire une fois pour récupérer vos activités. Elles se chargent ensuite toutes seules.</dd>
+      </div>
+      <div id="reglages" hidden>
+        <dt data-t="reglagesTitre">Gardez vos objectifs et vos réglages</dt>
+        <dd data-t="reglages">Passez par le bouton ci-dessous depuis ce navigateur : il les emporte avec vous.</dd>
+      </div>
+      <div>
+        <dt data-t="favoriTitre">Remplacez votre favori</dt>
+        <dd data-t="favori">Pareil pour l'icône sur l'écran d'accueil de votre téléphone, si vous en aviez une.</dd>
+      </div>
+    </dl>
+
+    <a class="bouton" id="lien" href="https://strava.bsrd.fr/" data-t="bouton">Aller sur strava.bsrd.fr</a>
+  </div>
 </main>
-<script>
-  // Copié en index.html ET 404.html sur la branche gh-pages (404.html couvre /recap, /compare…)
-  (function () {
-    var pages = ['activities', 'profile', 'compare', 'recap'];
-    var page = location.pathname.replace(/^\/strava-dashboard\/?/, '').replace(/\/$/, '');
-    var url = 'https://strava.bsrd.fr/' + (pages.indexOf(page) >= 0 ? page : '');
-    try {
-      // Objectifs et réglages seulement, jamais les tokens (voir src/app/utils/legacy-import.ts)
-      var reglages = {};
-      ['strava_goals', 'sport_config', 'dashboard_display_preferences', 'strava_language', 'theme'].forEach(function (cle) {
-        var valeur = localStorage.getItem(cle);
-        if (valeur !== null) reglages[cle] = valeur;
-      });
-      if (Object.keys(reglages).length) url += '#migration=' + encodeURIComponent(JSON.stringify(reglages));
-    } catch (e) {}
-    document.getElementById('lien').href = url;
-    setTimeout(function () { location.replace(url); }, 4000);
-  })();
-</script>
 </body>
 </html>
