@@ -7,6 +7,10 @@ import {authInterceptor} from './app/interceptors/auth.interceptor';
 import {provideAnimations} from "@angular/platform-browser/animations";
 import {provideTranslateService} from '@ngx-translate/core';
 import {provideTranslateHttpLoader} from '@ngx-translate/http-loader';
+import {importLegacySettings} from './app/utils/legacy-import';
+
+// Avant le démarrage : les services lisent localStorage dès leur création
+importLegacySettings();
 
 bootstrapApplication(AppComponent, {
   providers: [
